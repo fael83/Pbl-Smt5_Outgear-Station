@@ -15,8 +15,7 @@ use Illuminate\Support\Facades\DB;
  * - kerusakan_*   : persentase dari nilai pengganti alat x jumlah rusak;
  * - kehilangan    : persentase dari nilai pengganti alat x jumlah hilang.
  *
- * Checklist petugas hanya mencatat "rusak" tanpa tingkat keparahan, jadi
- * semua barang rusak dihitung memakai aturan `kerusakan_ringan`.
+ * `jumlah_rusak` = rusak ringan, `jumlah_rusak_berat` = rusak berat.
  */
 class DendaService
 {
@@ -76,6 +75,7 @@ class DendaService
 
                 foreach ([
                     'kerusakan_ringan' => (int) $detail->jumlah_rusak,
+                    'kerusakan_berat' => (int) $detail->jumlah_rusak_berat,
                     'kehilangan' => (int) $detail->jumlah_hilang,
                 ] as $jenis => $jumlah) {
                     $a = $aturan->get($jenis);
