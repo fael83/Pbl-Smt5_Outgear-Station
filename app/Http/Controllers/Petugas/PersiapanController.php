@@ -38,7 +38,9 @@ class PersiapanController extends Controller
             'sudah_dikembalikan' => SerahTerima::where('status_serah_terima', 'dikembalikan')->count(),
         ];
 
-        return view('petugas.persiapan', compact('daftarPersiapan', 'filters', 'ringkasan'));
+        $agenda = app(\App\Services\AgendaGudang::class)->serahTerima();
+
+        return view('petugas.persiapan', compact('daftarPersiapan', 'filters', 'ringkasan', 'agenda'));
     }
 
     public function tabel(Request $request)

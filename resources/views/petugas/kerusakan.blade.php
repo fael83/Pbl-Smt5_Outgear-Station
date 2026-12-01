@@ -72,12 +72,13 @@
                                     {{ $kasus->pengembalian->pemesanan->pelanggan->name ?? 'Pelanggan' }}
                                 </td>
                                 <td class="py-4 px-6 font-bold text-zinc-900">
-                                    {{ $kasus->detailPemesanan->alat->nama_alat ?? 'Alat tidak ditemukan' }}
+                                    {{ $kasus->detailPemesanan->alat->nama ?? 'Alat tidak ditemukan' }}
                                 </td>
                                 <td class="py-4 px-6 text-center">
-                                    @if($kasus->jumlah_rusak > 0)
+                                    @if($kasus->jumlah_rusak > 0 || $kasus->jumlah_rusak_berat > 0)
                                         <span class="px-3 py-1 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                            {{ $kasus->jumlah_rusak }} Unit Rusak
+                                            @if($kasus->jumlah_rusak > 0){{ $kasus->jumlah_rusak }} Rusak Ringan @endif
+                                            @if($kasus->jumlah_rusak_berat > 0){{ $kasus->jumlah_rusak_berat }} Rusak Berat @endif
                                         </span>
                                     @else
                                         <span class="text-zinc-300">-</span>

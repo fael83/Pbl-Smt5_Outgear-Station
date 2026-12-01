@@ -1132,11 +1132,9 @@ Alpine.data('halamanLaporan', (config = {}) => {
  * server lalu mengganti seluruh data dengan balasan terbaru.
  */
 Alpine.data('halamanPembayaran', (config = {}) => ({
-    tab: new URLSearchParams(window.location.search).get('tab') || config.tab || 'dp',
+    tab: 'pelunasan',
     search: '',
     filterStatus: 'Semua',
-    showSearchInput: false,
-    showFilterDropdown: false,
     dpList: Array.isArray(config.dp) ? config.dp : [],
     pelunasanList: Array.isArray(config.pelunasan) ? config.pelunasan : [],
 
@@ -1366,11 +1364,6 @@ Alpine.data('halamanPembayaran', (config = {}) => ({
     pindahTab(nama) {
         this.tab = nama;
         this.filterStatus = 'Semua';
-        try {
-            const url = new URL(window.location.href);
-            url.searchParams.set('tab', nama);
-            window.history.replaceState({}, '', url);
-        } catch {}
     },
 
     notifikasi(pesan, gagal = false) {
@@ -1381,6 +1374,201 @@ Alpine.data('halamanPembayaran', (config = {}) => ({
         this.timerPesan = window.setTimeout(() => {
             this.pesan = '';
         }, 4000);
+    },
+}));
+
+/**
+ * Agenda serah terima petugas gudang: booking yang jadwal ambilnya hari ini.
+ * Checklist awal + data KTP, lalu barang diserahkan ke customer.
+ */
+Alpine.data('agendaSerahTerima', (config = {}) => ({
+    agenda: Array.isArray(config.agenda) ? config.agenda : [],
+    tab: null,
+    cari: '',
+
+    get hariIni() {
+        return this.agenda.filter((a) => a.hari_ini);
+    },
+
+    get terlewat() {
+        return this.agenda.filter((a) => !a.hari_ini);
+    },
+
+    get tabAktif() {
+        return this.tab ?? (this.hariIni.length > 0 || this.terlewat.length === 0 ? 'hari_ini' : 'terlewat');
+    },
+
+    get tampil() {
+        const q = this.cari.toLowerCase().trim();
+
+        return (this.tabAktif === 'hari_ini' ? this.hariIni : this.terlewat).filter(
+            (a) => q === '' || a.kode.toLowerCase().includes(q) || a.pelanggan.toLowerCase().includes(q),
+        );
+    },
+
+    terpilih: null,
+    form: { nama_ktp: '', nomor_ktp: '', items: [] },
+    kirimSedang: false,
+    pesan: '',
+    pesanGagal: false,
+
+    buka(item) {
+        this.terpilih = item;
+        this.pesan = '';
+        this.form = {
+            nama_ktp: item.pelanggan,
+            nomor_ktp: '',
+            items: item.items.map((i) => ({
+                detail_pemesanan_id: i.detail_id,
+                alat: i.alat,
+                dipesan: i.jumlah,
+                jumlah_disiapkan: i.jumlah,
+                kondisi_awal: 'baik',
+            })),
+        };
+    },
+
+    tutup() {
+        this.terpilih = null;
+    },
+
+    async simpan() {
+        if (this.kirimSedang || !this.terpilih) {
+            return;
+        }
+
+        this.kirimSedang = true;
+        this.pesan = '';
+
+        try {
+            const body = new FormData();
+            body.append('nama_ktp', this.form.nama_ktp);
+            body.append('nomor_ktp', this.form.nomor_ktp);
+            this.form.items.forEach((i, n) => {
+                body.append(`items[${n}][detail_pemesanan_id]`, i.detail_pemesanan_id);
+                body.append(`items[${n}][jumlah_disiapkan]`, i.jumlah_disiapkan);
+                body.append(`items[${n}][kondisi_awal]`, i.kondisi_awal);
+            });
+
+            const { ok, data } = await kirim(this.terpilih.url, { method: 'POST', body });
+
+            if (!ok) {
+                const rinci = data.errors ? Object.values(data.errors).flat().join(' ') : '';
+                this.pesan = rinci || data.message || 'Gagal menyimpan serah terima.';
+                this.pesanGagal = true;
+
+                return;
+            }
+
+            window.location.reload();
+        } catch {
+            this.pesan = 'Tidak dapat terhubung ke server.';
+            this.pesanGagal = true;
+        } finally {
+            this.kirimSedang = false;
+        }
+    },
+}));
+
+/**
+ * Agenda pengembalian petugas gudang: checklist akhir membandingkan kondisi
+ * awal dengan kondisi sekarang (baik / rusak ringan / rusak berat / hilang).
+ */
+Alpine.data('agendaPengembalian', (config = {}) => ({
+    agenda: Array.isArray(config.agenda) ? config.agenda : [],
+    tab: null,
+    cari: '',
+
+    get hariIni() {
+        return this.agenda.filter((a) => a.hari_terlambat === 0);
+    },
+
+    get terlewat() {
+        return this.agenda.filter((a) => a.hari_terlambat > 0);
+    },
+
+    get tabAktif() {
+        return this.tab ?? (this.hariIni.length > 0 || this.terlewat.length === 0 ? 'hari_ini' : 'terlewat');
+    },
+
+    get tampil() {
+        const q = this.cari.toLowerCase().trim();
+
+        return (this.tabAktif === 'hari_ini' ? this.hariIni : this.terlewat).filter(
+            (a) => q === '' || a.kode.toLowerCase().includes(q) || a.pelanggan.toLowerCase().includes(q),
+        );
+    },
+
+    terpilih: null,
+    items: [],
+    kirimSedang: false,
+    pesan: '',
+    pesanGagal: false,
+
+    buka(item) {
+        this.terpilih = item;
+        this.pesan = '';
+        this.items = item.items.map((i) => ({
+            detail_pemesanan_id: i.detail_id,
+            alat: i.alat,
+            diserahkan: i.jumlah,
+            kondisi_awal: i.kondisi_awal,
+            baik: i.jumlah,
+            rusak_ringan: 0,
+            rusak_berat: 0,
+            hilang: 0,
+            alasan_hilang: '',
+        }));
+    },
+
+    tutup() {
+        this.terpilih = null;
+    },
+
+    jumlahTerisi(i) {
+        return Number(i.baik || 0) + Number(i.rusak_ringan || 0) + Number(i.rusak_berat || 0) + Number(i.hilang || 0);
+    },
+
+    get sesuai() {
+        return this.items.every((i) => this.jumlahTerisi(i) === i.diserahkan);
+    },
+
+    async simpan() {
+        if (this.kirimSedang || !this.terpilih || !this.sesuai) {
+            return;
+        }
+
+        this.kirimSedang = true;
+        this.pesan = '';
+
+        try {
+            const body = new FormData();
+            this.items.forEach((i, n) => {
+                body.append(`items[${n}][detail_pemesanan_id]`, i.detail_pemesanan_id);
+                body.append(`items[${n}][baik]`, i.baik || 0);
+                body.append(`items[${n}][rusak_ringan]`, i.rusak_ringan || 0);
+                body.append(`items[${n}][rusak_berat]`, i.rusak_berat || 0);
+                body.append(`items[${n}][hilang]`, i.hilang || 0);
+                body.append(`items[${n}][alasan_hilang]`, i.alasan_hilang || '');
+            });
+
+            const { ok, data } = await kirim(this.terpilih.url, { method: 'POST', body });
+
+            if (!ok) {
+                const rinci = data.errors ? Object.values(data.errors).flat().join(' ') : '';
+                this.pesan = rinci || data.message || 'Gagal menyimpan checklist akhir.';
+                this.pesanGagal = true;
+
+                return;
+            }
+
+            window.location.reload();
+        } catch {
+            this.pesan = 'Tidak dapat terhubung ke server.';
+            this.pesanGagal = true;
+        } finally {
+            this.kirimSedang = false;
+        }
     },
 }));
 

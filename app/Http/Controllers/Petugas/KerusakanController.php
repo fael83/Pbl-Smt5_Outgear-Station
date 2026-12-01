@@ -19,14 +19,15 @@ class KerusakanController extends Controller
         $query = DetailPengembalian::with(['pengembalian.pemesanan.pelanggan', 'detailPemesanan.alat'])
             ->where(function($q) {
                 $q->where('jumlah_rusak', '>', 0)
+                  ->orWhere('jumlah_rusak_berat', '>', 0)
                   ->orWhere('jumlah_hilang', '>', 0);
             });
 
         $daftarKasus = $query->latest()->paginate((int)$filters['per_page'])->withQueryString();
 
         $ringkasan = [
-            'total_kasus' => DetailPengembalian::where('jumlah_rusak', '>', 0)->orWhere('jumlah_hilang', '>', 0)->count(),
-            'total_rusak' => DetailPengembalian::sum('jumlah_rusak'),
+            'total_kasus' => DetailPengembalian::where('jumlah_rusak', '>', 0)->orWhere('jumlah_rusak_berat', '>', 0)->orWhere('jumlah_hilang', '>', 0)->count(),
+            'total_rusak' => DetailPengembalian::sum('jumlah_rusak') + DetailPengembalian::sum('jumlah_rusak_berat'),
             'total_hilang' => DetailPengembalian::sum('jumlah_hilang'),
         ];
 
