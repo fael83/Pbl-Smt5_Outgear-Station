@@ -323,30 +323,30 @@
                    title="Profil Saya ({{ auth()->user()->name }})">
                     {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 2)) }}
                 </a>
-                @if (request()->routeIs('katalog'))
+                @if (request()->routeIs('katalog', 'booking.saya', 'panduan'))
                     <form method="POST" action="{{ route('logout') }}" class="shrink-0">
                         @csrf
                         <button type="submit"
                                 class="flex h-11 items-center justify-center gap-2 rounded-2xl border border-rose-400/40 bg-rose-500/10 px-3 text-rose-200 transition-colors hover:border-rose-300/60 hover:bg-rose-500/20 hover:text-white sm:px-4"
-                                title="Keluar dari akun"
-                                aria-label="Keluar dari akun">
+                                title="Logout"
+                                aria-label="Logout">
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6A2.25 2.25 0 0 0 5.25 5.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M18 15l3-3m0 0-3-3m3 3H9" />
                             </svg>
-                            <span class="hidden text-xs font-bold sm:inline">Keluar</span>
+                            <span class="hidden text-xs font-bold sm:inline">Logout</span>
                         </button>
                     </form>
                 @endif
             @else
-                @if (request()->routeIs('katalog'))
+                @if (request()->routeIs('katalog', 'panduan'))
                     <a href="{{ route('login') }}"
                        class="flex h-11 items-center justify-center gap-2 rounded-2xl border border-gray-600 bg-gray-800 px-3 text-gray-200 transition-colors hover:border-brand/60 hover:bg-gray-700 hover:text-white sm:px-4"
-                       title="Masuk ke akun"
-                       aria-label="Masuk ke akun">
+                       title="Login"
+                       aria-label="Login">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6A2.25 2.25 0 0 0 5.25 5.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M18 15l3-3m0 0-3-3m3 3H9" />
                         </svg>
-                        <span class="hidden text-xs font-bold sm:inline">Masuk</span>
+                        <span class="hidden text-xs font-bold sm:inline">Login</span>
                     </a>
                 @else
                     <a href="{{ route('login') }}"
