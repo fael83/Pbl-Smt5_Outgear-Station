@@ -9,9 +9,17 @@ it('allows guests to view the katalog', function () {
     $this->get('/katalog')
         ->assertOk()
         ->assertViewIs('customer.katalog')
-        ->assertDontSee('aria-label="Keluar dari akun"', false)
+        ->assertDontSee('aria-label="Logout"', false)
         ->assertSee('href="'.route('login').'"', false)
-        ->assertSee('aria-label="Masuk ke akun"', false);
+        ->assertSee('aria-label="Login"', false);
+
+    $this->get(route('panduan'))
+        ->assertOk()
+        ->assertSee('href="'.route('login').'"', false)
+        ->assertSee('aria-label="Login"', false);
+
+    $this->get(route('booking.saya'))
+        ->assertRedirect(route('login'));
 });
 
 it('allows customers to log out from the katalog directly to login', function () {
@@ -27,7 +35,17 @@ it('allows customers to log out from the katalog directly to login', function ()
         ->get('/katalog')
         ->assertOk()
         ->assertSee('action="'.route('logout').'"', false)
-        ->assertSee('aria-label="Keluar dari akun"', false);
+        ->assertSee('aria-label="Logout"', false);
+
+    $this->get(route('booking.saya'))
+        ->assertOk()
+        ->assertSee('action="'.route('logout').'"', false)
+        ->assertSee('aria-label="Logout"', false);
+
+    $this->get(route('panduan'))
+        ->assertOk()
+        ->assertSee('action="'.route('logout').'"', false)
+        ->assertSee('aria-label="Logout"', false);
 
     $this->post(route('logout'))
         ->assertRedirect(route('login'));
