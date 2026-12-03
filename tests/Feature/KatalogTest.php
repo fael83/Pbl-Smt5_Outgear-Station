@@ -1,12 +1,38 @@
 <?php
 
+use App\Enums\Role;
 use App\Models\Alat;
 use App\Models\Kategori;
+use App\Models\User;
 
 it('allows guests to view the katalog', function () {
     $this->get('/katalog')
         ->assertOk()
-        ->assertViewIs('customer.katalog');
+        ->assertViewIs('customer.katalog')
+        ->assertDontSee('aria-label="Keluar dari akun"', false)
+        ->assertSee('href="'.route('login').'"', false)
+        ->assertSee('aria-label="Masuk ke akun"', false);
+});
+
+it('allows customers to log out from the katalog directly to login', function () {
+    $customer = User::create([
+        'name' => 'Pelanggan Katalog',
+        'email' => 'pelanggan-katalog@example.test',
+        'password' => 'password',
+        'role' => Role::Customer,
+        'status_akun' => 'aktif',
+    ]);
+
+    $this->actingAs($customer)
+        ->get('/katalog')
+        ->assertOk()
+        ->assertSee('action="'.route('logout').'"', false)
+        ->assertSee('aria-label="Keluar dari akun"', false);
+
+    $this->post(route('logout'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
 });
 
 it('shows Supabase photos and opens item details before checkout', function () {

@@ -276,12 +276,13 @@
                                 </table>
                             </div>
                         </div>
+                        
 
                         <!-- VERIFIKASI PEMBAYARAN CEPAT -->
                         <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm space-y-4">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2.5">
-                                    <h3 class="font-bold text-zinc-900 text-sm">Verifikasi Pembayaran</h3>
+                                    <h3 class="font-bold text-zinc-900 text-sm">Pembayaran</h3>
                                     @if ($statistik['perlu_verifikasi'] > 0)
                                         <span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2 py-0.5 rounded-full">{{ $statistik['perlu_verifikasi'] }} Menunggu</span>
                                     @endif
