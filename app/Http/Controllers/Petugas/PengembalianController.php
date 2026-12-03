@@ -38,7 +38,9 @@ class PengembalianController extends Controller
             'terlambat' => Pengembalian::where('hari_terlambat', '>', 0)->count(),
         ];
 
-        return view('petugas.pengembalian', compact('daftarPengembalian', 'filters', 'ringkasan'));
+        $agenda = app(\App\Services\AgendaGudang::class)->pengembalian();
+
+        return view('petugas.pengembalian', compact('daftarPengembalian', 'filters', 'ringkasan', 'agenda'));
     }
 
     public function store(Request $request)
