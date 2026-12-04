@@ -110,7 +110,12 @@ class DendaController extends Controller
                 // Satu grup where supaya OR di dalamnya tidak membocorkan
                 // filter status.
                 $query->where(function (Builder $grup) use ($pola, $search): void {
-                    $grup->whereLike('jenis_denda', $pola);
+                    $grup->whereLike('jenis_denda', $pola)
+                        ->orWhereLike('status', $pola);
+
+                    if (in_array(strtolower($search), ['pending', 'belum bayar', 'belum lunas'], true)) {
+                        $grup->orWhere('status', 'belum_dibayar');
+                    }
 
                     // Kolom ID bertipe angka, jadi dicocokkan sebagai angka
                     // (LIKE pada kolom bigint ditolak PostgreSQL). "#DND-05"
@@ -122,6 +127,15 @@ class DendaController extends Controller
                             ->orWhere('pengembalian_id', $angka)
                             ->orWhere('pemesanan_id', $angka)
                             ->orWhere('detail_pengembalian_id', $angka);
+                    }
+
+                    $angkaCari = preg_replace('/\D+/', '', $search);
+
+                    if ($angkaCari !== '') {
+                        $polaAngka = '%'.$angkaCari.'%';
+                        $grup->orWhereRaw('CAST(nilai_dasar AS TEXT) LIKE ?', [$polaAngka])
+                            ->orWhereRaw('CAST(nilai_tarif_terkait AS TEXT) LIKE ?', [$polaAngka])
+                            ->orWhereRaw('CAST(jumlah_denda AS TEXT) LIKE ?', [$polaAngka]);
                     }
                 });
             });

@@ -20,7 +20,7 @@
         <!-- Main Content Area -->
         <div class="flex-1 flex flex-col min-w-0">
             <!-- Topbar -->
-            <header class="bg-transparent px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+            <header class="sticky top-0 bg-portal-bg/90 backdrop-blur-md px-8 py-3.5 z-40 border-b border-zinc-200/60 flex items-center justify-between">
                 <div class="flex items-center gap-4">
                     <!-- Kosong atau bisa diisi breadcrumb -->
                 </div>
