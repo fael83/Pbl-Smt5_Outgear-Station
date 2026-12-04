@@ -21,50 +21,20 @@ class LaporanController extends Controller
 
     /**
      * Query utama laporan penyewaan.
-     * Filter tanggal menggunakan waktu_bayar pada tabel pembayaran.
+     * Filter tanggal diseragamkan menggunakan tanggal_mulai sewa pada tabel pemesanan.
      */
     private function queryLaporan(Request $request): Builder
     {
-        // Filter tanggal pembayaran untuk eager loading
-        // dan pencarian pemesanan.
-        $filterPembayaran = function ($q) use ($request) {
-            if ($request->filled('tanggal_mulai')) {
-                $q->whereDate(
-                    'waktu_bayar',
-                    '>=',
-                    $request->tanggal_mulai
-                );
-            }
+        $query = Pemesanan::with(['pelanggan', 'pembayaran']);
 
-            if ($request->filled('tanggal_selesai')) {
-                $q->whereDate(
-                    'waktu_bayar',
-                    '<=',
-                    $request->tanggal_selesai
-                );
-            }
-        };
-
-        // Mengambil pemesanan beserta pelanggan dan pembayaran.
-        // Pembayaran mengikuti periode yang dipilih.
-        $query = Pemesanan::with([
-            'pelanggan',
-            'pembayaran' => $filterPembayaran,
-        ]);
-
-        // Jika tanggal difilter, pemesanan harus memiliki
-        // pembayaran dalam periode yang sama.
-        if (
-            $request->filled('tanggal_mulai') ||
-            $request->filled('tanggal_selesai')
-        ) {
-            $query->whereHas(
-                'pembayaran',
-                $filterPembayaran
-            );
+        if ($request->filled('tanggal_mulai')) {
+            $query->whereDate('tanggal_mulai', '>=', $request->tanggal_mulai);
         }
 
-        // Filter berdasarkan status pemesanan.
+        if ($request->filled('tanggal_selesai')) {
+            $query->whereDate('tanggal_mulai', '<=', $request->tanggal_selesai);
+        }
+
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
@@ -75,49 +45,157 @@ class LaporanController extends Controller
     /**
      * Menghitung ringkasan laporan penyewaan.
      */
-    private function ringkasanLaporan(
-        Builder $query,
-        Request $request
-    ): array {
-        // Mengambil pembayaran berhasil dari pemesanan
-        // yang sudah sesuai dengan filter laporan.
-        $queryPendapatan = Pembayaran::where(
-            'status_transaksi',
-            'berhasil'
-        )->whereIn(
-            'pemesanan_id',
-            (clone $query)->select('id')
-        );
-
-        // Filter tanggal pembayaran.
-        if ($request->filled('tanggal_mulai')) {
-            $queryPendapatan->whereDate(
-                'waktu_bayar',
-                '>=',
-                $request->tanggal_mulai
-            );
-        }
-
-        if ($request->filled('tanggal_selesai')) {
-            $queryPendapatan->whereDate(
-                'waktu_bayar',
-                '<=',
-                $request->tanggal_selesai
-            );
-        }
+    private function ringkasanLaporan(Builder $query): array
+    {
+        $queryPendapatan = Pembayaran::where('status_transaksi', 'berhasil')
+            ->whereIn('pemesanan_id', (clone $query)->select('id'));
 
         return [
             'total_pemesanan' => (clone $query)->count(),
-
-            'pemesanan_selesai' => (clone $query)
-                ->where('status', 'selesai')
-                ->count(),
-
-            'menunggu_pembayaran' => (clone $query)
-                ->where('status', 'menunggu_pembayaran')
-                ->count(),
-
+            'pemesanan_selesai' => (clone $query)->where('status', 'selesai')->count(),
+            'menunggu_pembayaran' => (clone $query)->where('status', 'menunggu_pembayaran')->count(),
             'total_pendapatan' => $queryPendapatan->sum('jumlah'),
+        ];
+    }
+
+    /**
+     * Menyusun data grafik tren (Harian / Bulanan / Tahunan) dengan perbandingan periode sebelumnya.
+     * Tanggal/bulan yang belum lewat dan belum memiliki data diberi nilai null agar garis berhenti rapi.
+     */
+    private function buildGrafikTren(Request $request, string $periode): array
+    {
+        $now = now();
+        $refDate = $request->filled('tanggal_mulai')
+            ? Carbon::parse($request->tanggal_mulai)
+            : $now->copy();
+
+        $baseQuery = Pemesanan::query();
+        if ($request->filled('status')) {
+            $baseQuery->where('status', $request->status);
+        }
+
+        if ($periode === 'harian') {
+            $bulanIniStart = $refDate->copy()->startOfMonth();
+            $bulanIniEnd = $refDate->copy()->endOfMonth();
+
+            $bulanLaluStart = $refDate->copy()->subMonthNoOverflow()->startOfMonth();
+            $bulanLaluEnd = $refDate->copy()->subMonthNoOverflow()->endOfMonth();
+
+            $dataBulanIni = (clone $baseQuery)
+                ->whereBetween('tanggal_mulai', [$bulanIniStart, $bulanIniEnd])
+                ->get()
+                ->groupBy(fn($item) => (int) $item->tanggal_mulai->format('j'));
+
+            $dataBulanLalu = (clone $baseQuery)
+                ->whereBetween('tanggal_mulai', [$bulanLaluStart, $bulanLaluEnd])
+                ->get()
+                ->groupBy(fn($item) => (int) $item->tanggal_mulai->format('j'));
+
+            $jumlahHari = max($bulanIniStart->daysInMonth, $bulanLaluStart->daysInMonth);
+            $labels = [];
+            $seriesIni = [];
+            $seriesLalu = [];
+
+            for ($hari = 1; $hari <= $jumlahHari; $hari++) {
+                $labels[] = (string) $hari;
+
+                $countIni = isset($dataBulanIni[$hari]) ? $dataBulanIni[$hari]->count() : 0;
+                if ($hari <= $bulanIniStart->daysInMonth) {
+                    $tglIni = $bulanIniStart->copy()->day($hari)->startOfDay();
+                    $seriesIni[] = ($tglIni->gt($now->copy()->endOfDay()) && $countIni === 0) ? null : $countIni;
+                } else {
+                    $seriesIni[] = null;
+                }
+
+                $countLalu = isset($dataBulanLalu[$hari]) ? $dataBulanLalu[$hari]->count() : 0;
+                $seriesLalu[] = ($hari <= $bulanLaluStart->daysInMonth) ? $countLalu : null;
+            }
+
+            return [
+                'labels' => $labels,
+                'datasets' => [
+                    [
+                        'label' => $bulanIniStart->translatedFormat('M Y'),
+                        'data' => $seriesIni,
+                        'primary' => true,
+                    ],
+                    [
+                        'label' => $bulanLaluStart->translatedFormat('M Y'),
+                        'data' => $seriesLalu,
+                        'primary' => false,
+                    ],
+                ],
+            ];
+        }
+
+        if ($periode === 'tahunan') {
+            $semua = (clone $baseQuery)
+                ->whereNotNull('tanggal_mulai')
+                ->get()
+                ->groupBy(fn($item) => (int) $item->tanggal_mulai->format('Y'));
+
+            $tahunSekarang = $refDate->year;
+            $tahunList = $semua->keys()
+                ->merge([$tahunSekarang - 2, $tahunSekarang - 1, $tahunSekarang])
+                ->unique()
+                ->sort()
+                ->values();
+
+            $labels = $tahunList->map(fn($y) => (string) $y)->all();
+            $series = $tahunList->map(fn($y) => isset($semua[$y]) ? $semua[$y]->count() : 0)->all();
+
+            return [
+                'labels' => $labels,
+                'datasets' => [
+                    [
+                        'label' => 'Jumlah Pemesanan',
+                        'data' => $series,
+                        'primary' => true,
+                    ],
+                ],
+            ];
+        }
+
+        // Default: Mode Bulanan (Jan - Des, Tahun ini vs Tahun lalu).
+        $tahunIni = $refDate->year;
+        $tahunLalu = $tahunIni - 1;
+
+        $dataTahunIni = (clone $baseQuery)
+            ->whereYear('tanggal_mulai', $tahunIni)
+            ->get()
+            ->groupBy(fn($item) => (int) $item->tanggal_mulai->format('n'));
+
+        $dataTahunLalu = (clone $baseQuery)
+            ->whereYear('tanggal_mulai', $tahunLalu)
+            ->get()
+            ->groupBy(fn($item) => (int) $item->tanggal_mulai->format('n'));
+
+        $namaBulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        $seriesIni = [];
+        $seriesLalu = [];
+
+        for ($bulan = 1; $bulan <= 12; $bulan++) {
+            $countIni = isset($dataTahunIni[$bulan]) ? $dataTahunIni[$bulan]->count() : 0;
+            $isFutureMonth = ($tahunIni > $now->year) || ($tahunIni === $now->year && $bulan > $now->month);
+            $seriesIni[] = ($isFutureMonth && $countIni === 0) ? null : $countIni;
+
+            $seriesLalu[] = isset($dataTahunLalu[$bulan]) ? $dataTahunLalu[$bulan]->count() : 0;
+        }
+
+        return [
+            'labels' => $namaBulan,
+            'datasets' => [
+                [
+                    'label' => 'Tahun ' . $tahunIni,
+                    'data' => $seriesIni,
+                    'primary' => true,
+                ],
+                [
+                    'label' => 'Tahun ' . $tahunLalu,
+                    'data' => $seriesLalu,
+                    'primary' => false,
+                ],
+            ],
         ];
     }
 
@@ -126,12 +204,14 @@ class LaporanController extends Controller
      */
     public function index(Request $request)
     {
+        $periode = $request->input('periode', 'bulanan');
+        if (!in_array($periode, ['harian', 'bulanan', 'tahunan'], true)) {
+            $periode = 'bulanan';
+        }
+
         $query = $this->queryLaporan($request);
 
-        $ringkasan = $this->ringkasanLaporan(
-            $query,
-            $request
-        );
+        $ringkasan = $this->ringkasanLaporan($query);
 
         // Data tabel dengan pagination.
         $pemesanan = (clone $query)
@@ -139,32 +219,12 @@ class LaporanController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        // Data untuk grafik.
-        $dataGrafik = (clone $query)
-            ->orderBy('tanggal_mulai')
-            ->get();
+        // Data grafik tren (dengan perbandingan).
+        $grafikTren = $this->buildGrafikTren($request, $periode);
 
-        // Grafik pemesanan per bulan berdasarkan tanggal mulai sewa.
-        $kelompokBulan = $dataGrafik->groupBy(
-            fn($item) => $item->tanggal_mulai?->format('Y-m')
-        )->filter(
-            fn($items, $bulan) => $bulan !== null
-        );
+        // Data grafik status.
+        $dataGrafik = (clone $query)->get();
 
-        $grafikBulanan = [
-            'labels' => $kelompokBulan->keys()
-                ->map(fn($bulan) => Carbon::createFromFormat(
-                    'Y-m',
-                    $bulan
-                )->format('m/Y'))
-                ->values(),
-
-            'data' => $kelompokBulan
-                ->map(fn($items) => $items->count())
-                ->values(),
-        ];
-
-        // Status pemesanan yang ditampilkan pada grafik.
         $namaStatus = [
             'menunggu_pembayaran' => 'Menunggu Pembayaran',
             'dikonfirmasi' => 'Dikonfirmasi',
@@ -172,40 +232,30 @@ class LaporanController extends Controller
             'dibatalkan' => 'Dibatalkan',
         ];
 
-        // Grafik selalu menampilkan seluruh status,
-        // termasuk status yang jumlah pemesanannya masih 0.
         $grafikStatus = [
             'labels' => array_values($namaStatus),
-
             'data' => collect(array_keys($namaStatus))
-                ->map(fn($status) => $dataGrafik
-                    ->where('status', $status)
-                    ->count())
+                ->map(fn($status) => $dataGrafik->where('status', $status)->count())
                 ->values(),
         ];
+
         // Respons AJAX untuk memperbarui ringkasan, tabel, dan grafik.
         if ($request->ajax()) {
             return response()->json([
-                'ringkasan_html' => view(
-                    'owner.partials.laporan-ringkasan',
-                    compact('ringkasan')
-                )->render(),
-
-                'tabel_html' => view(
-                    'owner.partials.laporan-tabel',
-                    compact('pemesanan')
-                )->render(),
-
-                'grafikBulanan' => $grafikBulanan,
+                'ringkasan_html' => view('owner.partials.laporan-ringkasan', compact('ringkasan'))->render(),
+                'tabel_html' => view('owner.partials.laporan-tabel', compact('pemesanan'))->render(),
+                'grafikTren' => $grafikTren,
                 'grafikStatus' => $grafikStatus,
+                'periode' => $periode,
             ]);
         }
 
         return view('owner.laporan', compact(
             'pemesanan',
             'ringkasan',
-            'grafikBulanan',
-            'grafikStatus'
+            'grafikTren',
+            'grafikStatus',
+            'periode'
         ));
     }
 
@@ -218,14 +268,11 @@ class LaporanController extends Controller
             ->orderByDesc('tanggal_mulai')
             ->get();
 
-        $namaFile = 'laporan-penyewaan-'
-            . now()->format('Ymd-His')
-            . '.csv';
+        $namaFile = 'laporan-penyewaan-' . now()->format('Ymd-His') . '.csv';
 
         return response()->streamDownload(function () use ($data) {
             $file = fopen('php://output', 'w');
 
-            // BOM agar karakter UTF-8 terbaca dengan baik di Excel.
             fwrite($file, "\xEF\xBB\xBF");
 
             fputcsv($file, [
@@ -266,10 +313,7 @@ class LaporanController extends Controller
     {
         $query = $this->queryLaporan($request);
 
-        $ringkasan = $this->ringkasanLaporan(
-            $query,
-            $request
-        );
+        $ringkasan = $this->ringkasanLaporan($query);
 
         $pemesanan = (clone $query)
             ->orderByDesc('tanggal_mulai')
@@ -280,11 +324,8 @@ class LaporanController extends Controller
             'pemesanan'
         ))->setPaper('a4', 'landscape');
 
-        return $pdf->download(
-            'laporan-penyewaan-' . now()->format('Ymd-His') . '.pdf'
-        );
+        return $pdf->download('laporan-penyewaan-' . now()->format('Ymd-His') . '.pdf');
     }
-
 
     /*
     |--------------------------------------------------------------------------
@@ -299,19 +340,11 @@ class LaporanController extends Controller
             ->whereNotNull('waktu_bayar');
 
         if ($request->filled('tanggal_mulai')) {
-            $query->whereDate(
-                'waktu_bayar',
-                '>=',
-                $request->tanggal_mulai
-            );
+            $query->whereDate('waktu_bayar', '>=', $request->tanggal_mulai);
         }
 
         if ($request->filled('tanggal_selesai')) {
-            $query->whereDate(
-                'waktu_bayar',
-                '<=',
-                $request->tanggal_selesai
-            );
+            $query->whereDate('waktu_bayar', '<=', $request->tanggal_selesai);
         }
 
         return $query;
@@ -331,10 +364,7 @@ class LaporanController extends Controller
 
         $grafikPendapatan = [
             'labels' => $kelompokBulan->keys()
-                ->map(fn($bulan) => Carbon::createFromFormat(
-                    'Y-m',
-                    $bulan
-                )->format('M Y'))
+                ->map(fn($bulan) => Carbon::createFromFormat('Y-m', $bulan)->format('M Y'))
                 ->values(),
 
             'data' => $kelompokBulan
@@ -344,28 +374,17 @@ class LaporanController extends Controller
 
         $ringkasan = [
             'total_pendapatan' => $dataPembayaran->sum('jumlah'),
-
             'total_transaksi' => $dataPembayaran->count(),
-
-            'rata_rata_transaksi' => $dataPembayaran->count() > 0
-                ? $dataPembayaran->avg('jumlah')
-                : 0,
+            'rata_rata_transaksi' => $dataPembayaran->count() > 0 ? $dataPembayaran->avg('jumlah') : 0,
         ];
 
-        $pendapatanBulanan = $kelompokBulan->map(
-            function ($items, $bulan) {
-                return [
-                    'bulan' => Carbon::createFromFormat(
-                        'Y-m',
-                        $bulan
-                    )->translatedFormat('F Y'),
-
-                    'jumlah_transaksi' => $items->count(),
-
-                    'total_pendapatan' => $items->sum('jumlah'),
-                ];
-            }
-        )->values();
+        $pendapatanBulanan = $kelompokBulan->map(function ($items, $bulan) {
+            return [
+                'bulan' => Carbon::createFromFormat('Y-m', $bulan)->translatedFormat('F Y'),
+                'jumlah_transaksi' => $items->count(),
+                'total_pendapatan' => $items->sum('jumlah'),
+            ];
+        })->values();
 
         return view('owner.laporan-pendapatan', compact(
             'ringkasan',
@@ -374,103 +393,69 @@ class LaporanController extends Controller
         ));
     }
 
-
     /*
-|--------------------------------------------------------------------------
-| LAPORAN REKAP DENDA
-|--------------------------------------------------------------------------
-*/
+    |--------------------------------------------------------------------------
+    | LAPORAN REKAP DENDA
+    |--------------------------------------------------------------------------
+    */
 
-public function rekapDenda(Request $request)
-{
-    // Query utama data transaksi denda.
-    $query = Denda::with(['pemesanan.pelanggan']);
+    public function rekapDenda(Request $request)
+    {
+        $query = Denda::with(['pemesanan.pelanggan']);
 
-    // Filter berdasarkan tanggal mulai penyewaan.
-    if ($request->filled('tanggal_mulai')) {
-        $query->whereHas('pemesanan', function ($q) use ($request) {
-            $q->whereDate(
-                'tanggal_mulai',
-                '>=',
-                $request->tanggal_mulai
-            );
-        });
+        if ($request->filled('tanggal_mulai')) {
+            $query->whereHas('pemesanan', function ($q) use ($request) {
+                $q->whereDate('tanggal_mulai', '>=', $request->tanggal_mulai);
+            });
+        }
+
+        if ($request->filled('tanggal_selesai')) {
+            $query->whereHas('pemesanan', function ($q) use ($request) {
+                $q->whereDate('tanggal_mulai', '<=', $request->tanggal_selesai);
+            });
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('jenis_denda')) {
+            $query->where('jenis_denda', $request->jenis_denda);
+        }
+
+        $dataDenda = (clone $query)
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        $semuaDenda = (clone $query)->get();
+
+        $ringkasan = [
+            'total_denda' => $semuaDenda->sum('jumlah_denda'),
+            'jumlah_data' => $semuaDenda->count(),
+            'belum_dibayar' => $semuaDenda->where('status', 'belum_dibayar')->sum('jumlah_denda'),
+            'sudah_dibayar' => $semuaDenda->whereIn('status', ['lunas', 'dibayar'])->sum('jumlah_denda'),
+        ];
+
+        $jenisDenda = \Illuminate\Support\Facades\DB::table('aturan_denda')
+            ->orderBy('id')
+            ->pluck('jenis_denda');
+
+        $grafikJenis = [
+            'labels' => $jenisDenda
+                ->map(fn($jenis) => ucfirst(str_replace('_', ' ', $jenis)))
+                ->values(),
+
+            'data' => $jenisDenda
+                ->map(fn($jenis) => (float) $semuaDenda->where('jenis_denda', $jenis)->sum('jumlah_denda'))
+                ->values(),
+        ];
+
+        return view('owner.laporan-denda', compact(
+            'dataDenda',
+            'ringkasan',
+            'grafikJenis',
+            'jenisDenda'
+        ));
     }
-
-    // Filter berdasarkan tanggal selesai penyewaan.
-    if ($request->filled('tanggal_selesai')) {
-        $query->whereHas('pemesanan', function ($q) use ($request) {
-            $q->whereDate(
-                'tanggal_mulai',
-                '<=',
-                $request->tanggal_selesai
-            );
-        });
-    }
-
-    // Filter berdasarkan status pembayaran denda.
-    if ($request->filled('status')) {
-        $query->where('status', $request->status);
-    }
-
-    // Filter berdasarkan jenis denda.
-    if ($request->filled('jenis_denda')) {
-        $query->where('jenis_denda', $request->jenis_denda);
-    }
-
-    // Data denda untuk tabel dengan pagination.
-    $dataDenda = (clone $query)
-        ->latest()
-        ->paginate(10)
-        ->withQueryString();
-
-    // Mengambil seluruh data sesuai filter untuk ringkasan dan grafik.
-    $semuaDenda = (clone $query)->get();
-
-    // Ringkasan laporan denda.
-    $ringkasan = [
-        'total_denda' => $semuaDenda->sum('jumlah_denda'),
-
-        'jumlah_data' => $semuaDenda->count(),
-
-        'belum_dibayar' => $semuaDenda
-            ->where('status', 'belum_dibayar')
-            ->sum('jumlah_denda'),
-
-        'sudah_dibayar' => $semuaDenda
-            ->where('status', 'dibayar')
-            ->sum('jumlah_denda'),
-    ];
-
-    // Mengambil daftar jenis denda dari tabel aturan_denda.
-    // Dengan demikian, semua jenis tetap tersedia meskipun
-    // belum memiliki transaksi denda.
-    $jenisDenda = \Illuminate\Support\Facades\DB::table('aturan_denda')
-        ->orderBy('id')
-        ->pluck('jenis_denda');
-
-    // Grafik berdasarkan seluruh jenis aturan denda.
-    // Jenis yang belum memiliki transaksi akan bernilai 0.
-    $grafikJenis = [
-        'labels' => $jenisDenda
-            ->map(fn($jenis) => ucfirst(
-                str_replace('_', ' ', $jenis)
-            ))
-            ->values(),
-
-        'data' => $jenisDenda
-            ->map(fn($jenis) => (float) $semuaDenda
-                ->where('jenis_denda', $jenis)
-                ->sum('jumlah_denda'))
-            ->values(),
-    ];
-
-    // Menampilkan halaman laporan rekap denda.
-    return view('owner.laporan-denda', compact(
-        'dataDenda',
-        'ringkasan',
-        'grafikJenis',
-        'jenisDenda'
-    ));
-}
 }

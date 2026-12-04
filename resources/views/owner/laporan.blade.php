@@ -41,41 +41,12 @@
         </div>
     </div>
 
-    <!-- Ringkasan -->
-    <div id="laporan-ringkasan">
-        @include('owner.partials.laporan-ringkasan')
-    </div>
-
-    <!-- Grafik -->
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-
-        <div class="bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-sm">
-            <h2 class="text-base font-bold text-zinc-900">Pemesanan per Bulan</h2>
-            <p class="text-xs text-zinc-500 mt-1">
-                Jumlah pemesanan berdasarkan tanggal mulai sewa.
-            </p>
-            <div class="mt-5 h-72 relative">
-                <canvas id="grafikBulanan"></canvas>
-            </div>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-sm">
-            <h2 class="text-base font-bold text-zinc-900">Status Pemesanan</h2>
-            <p class="text-xs text-zinc-500 mt-1">
-                Perbandingan jumlah pemesanan berdasarkan status.
-            </p>
-            <div class="mt-5 h-72 relative">
-                <canvas id="grafikStatus"></canvas>
-            </div>
-        </div>
-    </div>
-
-    <!-- Filter -->
+    <!-- Filter Laporan -->
     <div class="bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-sm">
         <div class="mb-4">
             <h2 class="text-base font-bold text-zinc-900">Filter Laporan</h2>
             <p class="text-xs text-zinc-500 mt-1">
-                Pilih periode pembayaran dan status untuk melihat data tertentu.
+                Saring ringkasan, grafik, dan daftar transaksi berdasarkan tanggal mulai sewa dan status.
             </p>
         </div>
 
@@ -84,9 +55,11 @@
             method="GET"
             class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
 
+            <input type="hidden" id="periodeInput" name="periode" value="{{ $periode }}">
+
             <div>
                 <label for="tanggal_mulai" class="block text-xs font-semibold text-zinc-700 mb-2">
-                    Tanggal Pembayaran Mulai
+                    Tanggal Sewa Mulai
                 </label>
                 <input type="date"
                     id="tanggal_mulai"
@@ -97,7 +70,7 @@
 
             <div>
                 <label for="tanggal_selesai" class="block text-xs font-semibold text-zinc-700 mb-2">
-                    Tanggal Pembayaran Selesai
+                    Tanggal Sewa Selesai
                 </label>
                 <input type="date"
                     id="tanggal_selesai"
@@ -144,13 +117,65 @@
                     Terapkan
                 </button>
 
-                <button type="reset"
+                <button type="button"
                     id="resetFilter"
                     class="px-4 py-2.5 rounded-xl border border-zinc-200 text-zinc-600 text-xs font-semibold hover:bg-zinc-50 transition">
                     Reset
                 </button>
             </div>
         </form>
+    </div>
+
+    <!-- Ringkasan -->
+    <div id="laporan-ringkasan">
+        @include('owner.partials.laporan-ringkasan')
+    </div>
+
+    <!-- Grafik -->
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+
+        <!-- Line Chart Tren Pemesanan -->
+        <div class="bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-zinc-900">Tren Pemesanan</h2>
+                    <p class="text-xs text-zinc-500 mt-1">
+                        Perbandingan jumlah pemesanan berdasarkan tanggal mulai sewa.
+                    </p>
+                </div>
+
+                <!-- Mode Harian / Bulanan / Tahunan -->
+                <div class="inline-flex items-center rounded-xl bg-zinc-100 p-1 self-start">
+                    <button type="button" data-periode="harian"
+                        class="periode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $periode === 'harian' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-800' }}">
+                        Harian
+                    </button>
+                    <button type="button" data-periode="bulanan"
+                        class="periode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $periode === 'bulanan' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-800' }}">
+                        Bulanan
+                    </button>
+                    <button type="button" data-periode="tahunan"
+                        class="periode-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition {{ $periode === 'tahunan' ? 'bg-white text-zinc-900 shadow-sm' : 'text-zinc-500 hover:text-zinc-800' }}">
+                        Tahunan
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-5 h-72 relative">
+                <canvas id="grafikTren"></canvas>
+            </div>
+        </div>
+
+        <!-- Donut Chart Status Pemesanan -->
+        <div class="bg-white rounded-2xl border border-zinc-200/80 p-5 shadow-sm">
+            <h2 class="text-base font-bold text-zinc-900">Status Pemesanan</h2>
+            <p class="text-xs text-zinc-500 mt-1">
+                Perbandingan jumlah pemesanan berdasarkan status.
+            </p>
+            <div class="mt-5 h-72 relative">
+                <canvas id="grafikStatus"></canvas>
+            </div>
+        </div>
     </div>
 
     <!-- Tabel Laporan -->
@@ -182,24 +207,28 @@
 document.addEventListener('DOMContentLoaded', function () {
 
     const form = document.getElementById('filterLaporan');
+    const periodeInput = document.getElementById('periodeInput');
+    const tanggalMulaiInput = document.getElementById('tanggal_mulai');
+    const tanggalSelesaiInput = document.getElementById('tanggal_selesai');
+    const statusInput = document.getElementById('status');
+    const periodeButtons = document.querySelectorAll('.periode-btn');
+
     const ringkasanContainer = document.getElementById('laporan-ringkasan');
     const tabelContainer = document.getElementById('data-penyewaan');
 
-    const canvasBulanan = document.getElementById('grafikBulanan');
+    const canvasTren = document.getElementById('grafikTren');
     const canvasStatus = document.getElementById('grafikStatus');
 
     const exportCsv = document.getElementById('exportCsv');
     const exportPdf = document.getElementById('exportPdf');
     const resetButton = document.getElementById('resetFilter');
 
-    let chartBulanan = null;
+    let chartTren = null;
     let chartStatus = null;
 
-    // Data awal grafik dari controller.
-    const dataBulananAwal = @json($grafikBulanan);
+    const dataTrenAwal = @json($grafikTren);
     const dataStatusAwal = @json($grafikStatus);
 
-    // Warna grafik berdasarkan nama status.
     function getStatusColors(labels) {
         const colors = {
             'Menunggu Pembayaran': '#F5D76E',
@@ -211,43 +240,115 @@ document.addEventListener('DOMContentLoaded', function () {
         return labels.map(label => colors[label] ?? '#B8A6C9');
     }
 
-    // Inisialisasi grafik jika Chart.js berhasil dimuat.
+    function formatTrenDatasets(datasets) {
+        return datasets.map(ds => {
+            if (ds.primary) {
+                return {
+                    label: ds.label,
+                    data: ds.data,
+                    borderColor: '#18181B',
+                    backgroundColor: '#F97316',
+                    borderWidth: 2,
+                    fill: false,
+                    tension: 0,
+                    spanGaps: false,
+                    pointBackgroundColor: '#F97316',
+                    pointBorderColor: '#FFFFFF',
+                    pointBorderWidth: 1.5,
+                    pointRadius: (ctx) => (ctx.raw !== null && ctx.raw > 0 ? 4.5 : 0),
+                    pointHoverRadius: 7
+                };
+            }
+
+            return {
+                label: ds.label,
+                data: ds.data,
+                borderColor: '#A1A1AA',
+                backgroundColor: '#A1A1AA',
+                borderWidth: 2,
+                borderDash: [5, 5],
+                fill: false,
+                tension: 0,
+                spanGaps: false,
+                pointBackgroundColor: '#A1A1AA',
+                pointBorderColor: '#FFFFFF',
+                pointBorderWidth: 1,
+                pointRadius: (ctx) => (ctx.raw !== null && ctx.raw > 0 ? 3.5 : 0),
+                pointHoverRadius: 6
+            };
+        });
+    }
+
+    function updatePeriodeButtons(activePeriode) {
+        periodeButtons.forEach(btn => {
+            const isActive = btn.dataset.periode === activePeriode;
+            btn.classList.toggle('bg-white', isActive);
+            btn.classList.toggle('text-zinc-900', isActive);
+            btn.classList.toggle('shadow-sm', isActive);
+            btn.classList.toggle('text-zinc-500', !isActive);
+        });
+    }
+
     if (typeof Chart !== 'undefined') {
 
-        // Grafik pemesanan per bulan.
-        chartBulanan = new Chart(canvasBulanan, {
-            type: 'bar',
+        chartTren = new Chart(canvasTren, {
+            type: 'line',
             data: {
-                labels: dataBulananAwal.labels,
-                datasets: [{
-                    label: 'Jumlah Pemesanan',
-                    data: dataBulananAwal.data,
-                    backgroundColor: '#FFB76B',
-                    borderRadius: 6,
-                    maxBarThickness: 40
-                }]
+                labels: dataTrenAwal.labels,
+                datasets: formatTrenDatasets(dataTrenAwal.datasets)
             },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                events: ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],
+                interaction: {
+                    mode: 'index',
+                    intersect: false
+                },
                 scales: {
                     y: {
                         beginAtZero: true,
                         ticks: {
                             precision: 0,
                             stepSize: 1
+                        },
+                        grid: {
+                            color: '#F4F4F5'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
                         }
                     }
                 },
                 plugins: {
                     legend: {
-                        display: false
+                        display: dataTrenAwal.datasets.length > 1,
+                        position: 'bottom',
+                        labels: {
+                            usePointStyle: true,
+                            boxWidth: 8
+                        }
+                    },
+                    tooltip: {
+                        enabled: true,
+                        backgroundColor: '#18181B',
+                        titleColor: '#FFFFFF',
+                        bodyColor: '#FFFFFF',
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function (context) {
+                                if (context.parsed.y === null) return null;
+                                return ' ' + context.dataset.label + ': ' + context.parsed.y + ' pemesanan';
+                            }
+                        }
                     }
                 }
             }
         });
 
-        // Grafik status pemesanan.
         chartStatus = new Chart(canvasStatus, {
             type: 'doughnut',
             data: {
@@ -262,9 +363,20 @@ document.addEventListener('DOMContentLoaded', function () {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
+                events: ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],
                 plugins: {
                     legend: {
                         position: 'bottom'
+                    },
+                    tooltip: {
+                        backgroundColor: '#18181B',
+                        padding: 10,
+                        cornerRadius: 8,
+                        callbacks: {
+                            label: function (context) {
+                                return ' ' + context.label + ': ' + context.parsed + ' pemesanan';
+                            }
+                        }
                     }
                 }
             }
@@ -274,7 +386,6 @@ document.addEventListener('DOMContentLoaded', function () {
         console.error('Chart.js gagal dimuat.');
     }
 
-    // Mengambil parameter filter dari form.
     function getFilterParams() {
         const params = new URLSearchParams(new FormData(form));
 
@@ -287,9 +398,10 @@ document.addEventListener('DOMContentLoaded', function () {
         return params;
     }
 
-    // Memperbarui link ekspor sesuai filter aktif.
     function updateExportLinks(params) {
-        const queryString = params.toString();
+        const exportParams = new URLSearchParams(params);
+        exportParams.delete('periode');
+        const queryString = exportParams.toString();
 
         exportCsv.href = "{{ route('owner.laporan.export-csv') }}" +
             (queryString ? '?' + queryString : '');
@@ -298,29 +410,22 @@ document.addEventListener('DOMContentLoaded', function () {
             (queryString ? '?' + queryString : '');
     }
 
-    // Memperbarui grafik setelah data dari server diterima.
-    function updateCharts(dataBulanan, dataStatus) {
-
-        if (chartBulanan && chartStatus) {
-
-            chartBulanan.data.labels = dataBulanan.labels;
-            chartBulanan.data.datasets[0].data = dataBulanan.data;
-            chartBulanan.update();
+    function updateCharts(dataTren, dataStatus) {
+        if (chartTren && chartStatus) {
+            chartTren.data.labels = dataTren.labels;
+            chartTren.data.datasets = formatTrenDatasets(dataTren.datasets);
+            chartTren.options.plugins.legend.display = dataTren.datasets.length > 1;
+            chartTren.update();
 
             chartStatus.data.labels = dataStatus.labels;
             chartStatus.data.datasets[0].data = dataStatus.data;
-            chartStatus.data.datasets[0].backgroundColor =
-                getStatusColors(dataStatus.labels);
-
+            chartStatus.data.datasets[0].backgroundColor = getStatusColors(dataStatus.labels);
             chartStatus.update();
         }
     }
 
-    // Memuat data laporan menggunakan AJAX.
     async function loadLaporan(url, pushHistory = true) {
-
         try {
-
             ringkasanContainer.classList.add('opacity-50');
             tabelContainer.classList.add('opacity-50');
 
@@ -338,100 +443,80 @@ document.addEventListener('DOMContentLoaded', function () {
 
             const result = await response.json();
 
-            // Memperbarui ringkasan.
             ringkasanContainer.innerHTML = result.ringkasan_html;
-
-            // Memperbarui tabel.
             tabelContainer.innerHTML = result.tabel_html;
+            updateCharts(result.grafikTren, result.grafikStatus);
 
-            // Memperbarui grafik.
-            updateCharts(
-                result.grafikBulanan,
-                result.grafikStatus
-            );
+            if (result.periode) {
+                periodeInput.value = result.periode;
+                updatePeriodeButtons(result.periode);
+            }
 
-            // Memperbarui URL browser.
             const currentUrl = new URL(url, window.location.origin);
 
             if (pushHistory) {
                 window.history.pushState({}, '', currentUrl);
             }
 
-            // Memperbarui link ekspor.
             const params = new URLSearchParams(currentUrl.search);
             updateExportLinks(params);
 
         } catch (error) {
-
             console.error(error);
-
             alert('Terjadi kesalahan saat memuat laporan. Silakan coba lagi.');
-
         } finally {
-
             ringkasanContainer.classList.remove('opacity-50');
             tabelContainer.classList.remove('opacity-50');
-
         }
     }
 
-    // Ketika filter diterapkan.
     form.addEventListener('submit', function (event) {
-
         event.preventDefault();
-
         const params = getFilterParams();
-
-        const url = form.action +
-            (params.toString() ? '?' + params.toString() : '');
-
+        const url = form.action + (params.toString() ? '?' + params.toString() : '');
         loadLaporan(url);
-
     });
 
-    // Ketika tombol reset ditekan.
-    resetButton.addEventListener('click', function (event) {
+    periodeButtons.forEach(button => {
+        button.addEventListener('click', function () {
+            const selectedPeriode = this.dataset.periode;
+            periodeInput.value = selectedPeriode;
+            updatePeriodeButtons(selectedPeriode);
 
+            const params = getFilterParams();
+            const url = form.action + (params.toString() ? '?' + params.toString() : '');
+            loadLaporan(url);
+        });
+    });
+
+    resetButton.addEventListener('click', function (event) {
         event.preventDefault();
 
-        form.reset();
+        tanggalMulaiInput.value = '';
+        tanggalSelesaiInput.value = '';
+        statusInput.value = '';
+        periodeInput.value = 'bulanan';
+        updatePeriodeButtons('bulanan');
 
         loadLaporan(form.action);
-
     });
 
-    // Menangani klik pagination tanpa reload halaman.
     tabelContainer.addEventListener('click', function (event) {
-
         const link = event.target.closest('a');
-
-        if (!link) {
-            return;
-        }
+        if (!link) return;
 
         const href = link.getAttribute('href');
-
-        if (!href || href === '#') {
-            return;
-        }
+        if (!href || href === '#') return;
 
         const url = new URL(href, window.location.origin);
-
-        if (url.origin !== window.location.origin) {
-            return;
-        }
+        if (url.origin !== window.location.origin) return;
 
         event.preventDefault();
-
         loadLaporan(url.href);
-
     });
 
-    // Menangani tombol Back dan Forward browser.
     window.addEventListener('popstate', function () {
-
         loadLaporan(window.location.href, false);
-
     });
 
 });
