@@ -305,12 +305,49 @@ class LaporanController extends Controller
             ->where('waktu_bayar', '>=', $awal)
             ->where('waktu_bayar', '<', $akhir)
             ->when($kataKunci !== '', function ($query) use ($kataKunci): void {
-                $query->where(function ($grup) use ($kataKunci): void {
-                    $grup->whereLike('transaction_id', "%{$kataKunci}%")
-                        ->orWhereIn('pemesanan_id', DB::table('pemesanan')
-                            ->select('id')
-                            ->whereLike('kode_pemesanan', "%{$kataKunci}%"));
-                });
+                $searchLower = strtolower($kataKunci);
+                $polaTanggal = "%{$kataKunci}%";
+                $bulanCari = [
+                    'januari' => '01', 'jan' => '01',
+                    'februari' => '02', 'feb' => '02',
+                    'maret' => '03', 'mar' => '03',
+                    'april' => '04', 'apr' => '04',
+                    'mei' => '05',
+                    'juni' => '06', 'jun' => '06',
+                    'juli' => '07', 'jul' => '07',
+                    'agustus' => '08', 'agu' => '08',
+                    'september' => '09', 'sep' => '09',
+                    'oktober' => '10', 'okt' => '10',
+                    'november' => '11', 'nov' => '11',
+                    'desember' => '12', 'des' => '12',
+                ];
+
+                foreach ($bulanCari as $namaBulan => $nomorBulan) {
+                    if (str_contains($searchLower, $namaBulan)) {
+                        $polaTanggal = '%-'.$nomorBulan.'-%';
+                        break;
+                    }
+                }
+
+                $kondisi = 'CAST(DATE(waktu_bayar) AS TEXT) LIKE ?';
+                $bindings = [$polaTanggal];
+                $angkaCari = preg_replace('/\D+/', '', $kataKunci);
+
+                if ($angkaCari !== '') {
+                    $polaAngka = '%'.$angkaCari.'%';
+                    $kondisi .= ' OR CAST(COUNT(*) AS TEXT) LIKE ?';
+                    $kondisi .= " OR CAST(SUM(CASE WHEN jenis_pembayaran <> 'denda' THEN jumlah ELSE 0 END) AS TEXT) LIKE ?";
+                    $kondisi .= " OR CAST(SUM(CASE WHEN jenis_pembayaran = 'denda' THEN jumlah ELSE 0 END) AS TEXT) LIKE ?";
+                    $kondisi .= ' OR CAST(SUM(jumlah) AS TEXT) LIKE ?';
+                    array_push($bindings, $polaAngka, $polaAngka, $polaAngka, $polaAngka);
+                }
+
+                $kondisi .= " OR SUM(CASE WHEN LOWER(COALESCE(transaction_id, '')) LIKE LOWER(?)";
+                $kondisi .= ' OR EXISTS (SELECT 1 FROM pemesanan WHERE pemesanan.id = pembayaran.pemesanan_id AND LOWER(pemesanan.kode_pemesanan) LIKE LOWER(?))';
+                $kondisi .= ' THEN 1 ELSE 0 END) > 0';
+                array_push($bindings, "%{$kataKunci}%", "%{$kataKunci}%");
+
+                $query->havingRaw('('.$kondisi.')', $bindings);
             })
             ->groupByRaw('DATE(waktu_bayar)')
             ->orderByDesc('tanggal');
@@ -330,8 +367,45 @@ class LaporanController extends Controller
             ->whereDate('pemesanan.tanggal_mulai', '<=', $filters['sampai'])
             ->when($kataKunci !== '', function (Builder $query) use ($kataKunci): void {
                 $query->where(function (Builder $grup) use ($kataKunci): void {
+                    $statusCari = strtolower(trim($kataKunci));
+                    $pola = "%{$kataKunci}%";
+
                     $grup->whereLike('pemesanan.kode_pemesanan', "%{$kataKunci}%")
-                        ->orWhereLike('users.name', "%{$kataKunci}%");
+                        ->orWhereLike('users.name', "%{$kataKunci}%")
+                        ->orWhereLike('pemesanan.status', '%'.str_replace([' ', '-'], '_', $statusCari).'%');
+                    $grup->orWhereRaw('CAST(pemesanan.tanggal_mulai AS TEXT) LIKE ?', [$pola])
+                        ->orWhereRaw('CAST(pemesanan.tanggal_selesai AS TEXT) LIKE ?', [$pola]);
+
+                    $statusLabelCocok = array_keys(array_filter(
+                        PemesananController::LABEL_STATUS,
+                        fn (string $label): bool => str_contains(strtolower($label), $statusCari),
+                    ));
+
+                    if ($statusLabelCocok !== []) {
+                        $grup->orWhereIn('pemesanan.status', $statusLabelCocok);
+                    }
+
+                    if ($statusCari === 'pending') {
+                        $grup->orWhere('pemesanan.status', 'menunggu_pembayaran');
+                    }
+
+                    $angkaCari = preg_replace('/\D+/', '', $kataKunci);
+
+                    if ($angkaCari !== '') {
+                        $polaAngka = '%'.$angkaCari.'%';
+                        $grup->orWhereRaw('CAST(pemesanan.total_biaya AS TEXT) LIKE ?', [$polaAngka]);
+
+                        $durasiSql = match (DB::connection()->getDriverName()) {
+                            'pgsql' => 'CAST((pemesanan.tanggal_selesai - pemesanan.tanggal_mulai + 1) AS TEXT)',
+                            'sqlite' => 'CAST((julianday(pemesanan.tanggal_selesai) - julianday(pemesanan.tanggal_mulai) + 1) AS TEXT)',
+                            'mysql', 'mariadb' => 'CAST(DATEDIFF(pemesanan.tanggal_selesai, pemesanan.tanggal_mulai) + 1 AS CHAR)',
+                            default => null,
+                        };
+
+                        if ($durasiSql !== null) {
+                            $grup->orWhereRaw("{$durasiSql} LIKE ?", [$polaAngka]);
+                        }
+                    }
                 });
             })
             ->orderByDesc('pemesanan.tanggal_mulai')
@@ -354,7 +428,12 @@ class LaporanController extends Controller
                 $pola = '%'.str_replace(' ', '_', $search).'%';
 
                 $query->where(function (Builder $grup) use ($pola, $search): void {
-                    $grup->whereLike('jenis_denda', $pola);
+                    $grup->whereLike('jenis_denda', $pola)
+                        ->orWhereLike('status', $pola);
+
+                    if (in_array(strtolower($search), ['pending', 'belum bayar', 'belum lunas'], true)) {
+                        $grup->orWhere('status', 'belum_dibayar');
+                    }
 
                     // Kolom ID bertipe angka: dicocokkan sebagai angka (PostgreSQL
                     // menolak LIKE pada bigint).
@@ -364,6 +443,13 @@ class LaporanController extends Controller
                         $grup->orWhere('id', $angka)
                             ->orWhere('pemesanan_id', $angka)
                             ->orWhere('pengembalian_id', $angka);
+                    }
+
+                    $angkaCari = preg_replace('/\D+/', '', $search);
+
+                    if ($angkaCari !== '') {
+                        $polaAngka = '%'.$angkaCari.'%';
+                        $grup->orWhereRaw('CAST(jumlah_denda AS TEXT) LIKE ?', [$polaAngka]);
                     }
                 });
             })
@@ -421,7 +507,13 @@ class LaporanController extends Controller
         if ($pendapatanLalu > 0) {
             $persen = (int) round(($pendapatan - $pendapatanLalu) / $pendapatanLalu * 100);
             $tren = $persen > 0 ? 1 : ($persen < 0 ? -1 : 0);
-            $catatan = ($persen > 0 ? '↑ +' : ($persen < 0 ? '↓ ' : '')).$persen.'% dari periode sebelumnya';
+            if ($persen > 0) {
+                $catatan = 'Naik '.$persen.'% dari periode sebelumnya';
+            } elseif ($persen < 0) {
+                $catatan = 'Turun '.abs($persen).'% dari periode sebelumnya';
+            } else {
+                $catatan = 'Tidak berubah dari periode sebelumnya';
+            }
         } else {
             $tren = 0;
             $catatan = $pendapatan > 0 ? 'Belum ada pembanding periode sebelumnya' : 'Belum ada pemasukan pada periode ini';

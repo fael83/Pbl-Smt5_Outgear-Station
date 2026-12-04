@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 /**
@@ -132,14 +133,57 @@ class PemesananController extends Controller
             ->when($kataKunci !== '', function ($query) use ($kataKunci) {
                 // Satu grup where supaya OR di bawah tidak membocorkan filter status.
                 $query->where(function ($grup) use ($kataKunci) {
+                    $statusCari = strtolower(trim($kataKunci));
+                    $statusPola = '%'.str_replace([' ', '-'], '_', $statusCari).'%';
+
                     $grup->whereLike('kode_pemesanan', "%{$kataKunci}%")
                         ->orWhereHas('pelanggan', function ($pelanggan) use ($kataKunci) {
                             $pelanggan->whereLike('name', "%{$kataKunci}%")
-                                ->orWhereLike('no_telepon', "%{$kataKunci}%");
+                                ->orWhereLike('no_telepon', "%{$kataKunci}%")
+                                ->orWhereLike('email', "%{$kataKunci}%");
                         })
                         ->orWhereHas('detailPemesanan.alat', function ($alat) use ($kataKunci) {
                             $alat->whereLike('nama', "%{$kataKunci}%");
-                        });
+                        })
+                        ->orWhereRaw('CAST(pemesanan.tanggal_mulai AS TEXT) LIKE ?', ["%{$kataKunci}%"])
+                        ->orWhereRaw('CAST(pemesanan.tanggal_selesai AS TEXT) LIKE ?', ["%{$kataKunci}%"])
+                        ->orWhereLike('status', $statusPola);
+
+                    $statusLabelCocok = array_keys(array_filter(
+                        self::LABEL_STATUS,
+                        fn (string $label): bool => str_contains(strtolower($label), $statusCari),
+                    ));
+
+                    if ($statusLabelCocok !== []) {
+                        $grup->orWhereIn('status', $statusLabelCocok);
+                    }
+
+                    if ($statusCari === 'pending') {
+                        $grup->orWhere('status', 'menunggu_pembayaran');
+                    }
+
+                    $angkaCari = preg_replace('/\D+/', '', $kataKunci);
+
+                    if ($angkaCari !== '') {
+                        $polaAngka = '%'.$angkaCari.'%';
+                        $grup->orWhereRaw('CAST(pemesanan.total_biaya AS TEXT) LIKE ?', [$polaAngka])
+                            ->orWhereRaw(
+                                '(SELECT CAST(SUM(detail_pemesanan.jumlah) AS TEXT) FROM detail_pemesanan WHERE detail_pemesanan.pemesanan_id = pemesanan.id) LIKE ?',
+                                [$polaAngka],
+                            )
+                            ->orWhereHas('detailPemesanan', fn ($detail) => $detail->whereRaw('CAST(jumlah AS TEXT) LIKE ?', [$polaAngka]));
+
+                        $durasiSql = match (DB::connection()->getDriverName()) {
+                            'pgsql' => 'CAST((pemesanan.tanggal_selesai - pemesanan.tanggal_mulai + 1) AS TEXT)',
+                            'sqlite' => 'CAST((julianday(pemesanan.tanggal_selesai) - julianday(pemesanan.tanggal_mulai) + 1) AS TEXT)',
+                            'mysql', 'mariadb' => 'CAST(DATEDIFF(pemesanan.tanggal_selesai, pemesanan.tanggal_mulai) + 1 AS CHAR)',
+                            default => null,
+                        };
+
+                        if ($durasiSql !== null) {
+                            $grup->orWhereRaw("{$durasiSql} LIKE ?", [$polaAngka]);
+                        }
+                    }
                 });
             })
             ->orderByDesc('created_at')

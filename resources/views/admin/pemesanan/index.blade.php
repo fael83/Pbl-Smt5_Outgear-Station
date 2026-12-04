@@ -38,65 +38,59 @@
                 <!-- Judul Utama & Aksi -->
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h2 class="text-2xl font-black text-zinc-900 tracking-tight">Data Pemesanan</h2>
-                        <p class="text-xs text-zinc-500 mt-0.5">Kelola seluruh data booking & penyewaan peralatan outdoor</p>
+                        <h2 class="text-2xl font-black text-[#1A2024] tracking-tight">Data Pemesanan</h2>
+                        <p class="text-xs text-zinc-500 mt-0.5">Pantau booking pelanggan dan status penyewaan peralatan.</p>
                     </div>
                 </div>
 
                 <!-- 4 KARTU STATISTIK PEMESANAN (data dari database) -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <!-- Kartu 1: Booking Aktif -->
-                    <div class="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
-                        <div>
-                            <div class="text-3xl font-black text-blue-700">{{ number_format($statistik['aktif'], 0, ',', '.') }}</div>
-                            <div class="text-xs font-semibold text-zinc-400 mt-1">Booking Aktif</div>
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Booking Aktif</span>
+                        <div class="my-2">
+                            <div class="text-3xl font-black font-heading text-blue-700 tracking-tight">{{ number_format($statistik['aktif'], 0, ',', '.') }}</div>
                         </div>
-                        <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Belum selesai
-                        </span>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Belum selesai</div>
                     </div>
 
                     <!-- Kartu 2: Menunggu Pembayaran -->
-                    <div class="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
-                        <div>
-                            <div class="text-3xl font-black text-amber-600">{{ number_format($statistik['menunggu_pembayaran'], 0, ',', '.') }}</div>
-                            <div class="text-xs font-semibold text-zinc-400 mt-1">Menunggu Pembayaran</div>
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Menunggu Pembayaran</span>
+                        <div class="my-2">
+                            <div class="text-3xl font-black font-heading text-amber-600 tracking-tight">{{ number_format($statistik['menunggu_pembayaran'], 0, ',', '.') }}</div>
                         </div>
                         @if ($statistik['menunggu_pembayaran'] > 0)
-                            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                                Perlu Aksi
-                            </span>
+                            <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Perlu aksi</div>
                         @else
-                            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200">
-                                Tidak ada
-                            </span>
+                            <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Tidak ada</div>
                         @endif
                     </div>
 
                     <!-- Kartu 3: Sedang Berlangsung -->
-                    <div class="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
-                        <div>
-                            <div class="text-3xl font-black text-blue-700">{{ number_format($statistik['berlangsung'], 0, ',', '.') }}</div>
-                            <div class="text-xs font-semibold text-zinc-400 mt-1">Sedang Berlangsung</div>
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Sedang Berlangsung</span>
+                        <div class="my-2">
+                            <div class="text-3xl font-black font-heading text-blue-700 tracking-tight">{{ number_format($statistik['berlangsung'], 0, ',', '.') }}</div>
                         </div>
-                        <div class="text-[11px] text-blue-700 font-bold pt-2 border-t border-zinc-100">Aktif</div>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Aktif</div>
                     </div>
 
                     <!-- Kartu 4: Selesai Bulan Ini -->
-                    <div class="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-sm flex items-center justify-between">
-                        <div>
-                            <div class="text-3xl font-black text-blue-700">{{ number_format($statistik['selesai_bulan_ini'], 0, ',', '.') }}</div>
-                            <div class="text-xs font-semibold text-zinc-400 mt-1">Selesai Bulan Ini</div>
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Selesai Bulan Ini</span>
+                        <div class="my-2">
+                            <div class="text-3xl font-black font-heading text-blue-700 tracking-tight">{{ number_format($statistik['selesai_bulan_ini'], 0, ',', '.') }}</div>
                         </div>
-                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200 flex items-center gap-1">
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
                             @if ($statistik['selisih_selesai'] > 0)
-                                ↗ +{{ $statistik['selisih_selesai'] }} dari bln lalu
+                                Bertambah {{ $statistik['selisih_selesai'] }} dari bulan lalu
                             @elseif ($statistik['selisih_selesai'] < 0)
-                                ↘ {{ $statistik['selisih_selesai'] }} dari bln lalu
+                                Berkurang {{ abs($statistik['selisih_selesai']) }} dari bulan lalu
                             @else
-                                = sama dgn bln lalu
+                                Sama dengan bulan lalu
                             @endif
-                        </span>
+                        </div>
                     </div>
                 </div>
 
@@ -149,18 +143,18 @@
                         <div>
                             <p class="text-[10px] font-bold text-zinc-400 uppercase mb-2">Alat yang Disewa</p>
                             <div class="border border-zinc-200 rounded-xl overflow-hidden">
-                                <table class="w-full text-left">
-                                    <thead class="bg-zinc-50 text-zinc-400 text-[10px] uppercase">
+                                <table class="w-full text-left text-gray-600">
+                                    <thead class="bg-[#F4EFEA]/60 text-[#1A2024] text-xs font-semibold text-center">
                                         <tr>
                                             <th class="px-3 py-2">Alat</th>
-                                            <th class="px-3 py-2 text-center">Jumlah</th>
-                                            <th class="px-3 py-2 text-right">Tarif/Hari</th>
-                                            <th class="px-3 py-2 text-right">Subtotal</th>
+                                            <th class="px-3 py-2">Jumlah</th>
+                                            <th class="px-3 py-2">Tarif/Hari</th>
+                                            <th class="px-3 py-2">Subtotal</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-zinc-100">
                                         <template x-for="(alat, i) in detail.items" :key="i">
-                                            <tr>
+                                            <tr class="hover:bg-[#F4EFEA]/40 transition">
                                                 <td class="px-3 py-2 font-semibold text-zinc-800" x-text="alat.nama"></td>
                                                 <td class="px-3 py-2 text-center" x-text="alat.jumlah"></td>
                                                 <td class="px-3 py-2 text-right" x-text="rp(alat.tarif)"></td>

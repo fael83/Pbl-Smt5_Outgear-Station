@@ -53,10 +53,9 @@
         <!-- Judul & Aksi -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-black font-heading text-[#1A2024] tracking-tight">Data Pelanggan</h1>
+                <h1 class="text-2xl font-black text-[#1A2024] tracking-tight">Data Pelanggan</h1>
                 <p class="text-xs text-gray-500 mt-1 max-w-2xl">
-                    Daftar akun pelanggan OutGear Station beserta status akun dan jumlah booking.
-                    Semua angka di halaman ini dibaca langsung dari database.
+                    Kelola data pelanggan, status akun, dan riwayat penyewaan.
                 </p>
             </div>
             <div class="flex items-center gap-2">
@@ -80,58 +79,48 @@
 
         <!-- Kartu Statistik (dihitung dari tabel users) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <p class="text-3xl font-black font-heading text-[#1A2024]"
-                           x-text="ringkasanData.total_pelanggan">{{ $ringkasan['total_pelanggan'] }}</p>
-                        <p class="text-[11px] font-semibold text-gray-400 mt-1">Total Pelanggan</p>
-                    </div>
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 border border-gray-200 whitespace-nowrap">
-                        +<span x-text="ringkasanData.pelanggan_baru">{{ $ringkasan['pelanggan_baru'] }}</span> bulan ini
-                    </span>
+            <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Total Pelanggan</span>
+                <div class="my-2">
+                    <p class="text-3xl font-black font-heading text-[#1A2024]"
+                       x-text="ringkasanData.total_pelanggan">{{ $ringkasan['total_pelanggan'] }}</p>
+                </div>
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
+                    +<span x-text="ringkasanData.pelanggan_baru">{{ $ringkasan['pelanggan_baru'] }}</span> pelanggan bulan ini
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <p class="text-3xl font-black font-heading text-emerald-600"
-                           x-text="ringkasanData.pelanggan_aktif">{{ $ringkasan['pelanggan_aktif'] }}</p>
-                        <p class="text-[11px] font-semibold text-gray-400 mt-1">Akun Aktif</p>
-                    </div>
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap"
-                          x-text="rasio(ringkasanData.pelanggan_aktif, ringkasanData.total_pelanggan) + '% aktif'">
-                        {{ $ringkasan['total_pelanggan'] > 0 ? round($ringkasan['pelanggan_aktif'] / $ringkasan['total_pelanggan'] * 100, 1) : 0 }}% aktif
-                    </span>
+            <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Akun Aktif</span>
+                <div class="my-2">
+                    <p class="text-3xl font-black font-heading text-emerald-600"
+                       x-text="ringkasanData.pelanggan_aktif">{{ $ringkasan['pelanggan_aktif'] }}</p>
+                </div>
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100"
+                     x-text="rasio(ringkasanData.pelanggan_aktif, ringkasanData.total_pelanggan) + '% aktif'">
+                    {{ $ringkasan['total_pelanggan'] > 0 ? round($ringkasan['pelanggan_aktif'] / $ringkasan['total_pelanggan'] * 100, 1) : 0 }}% aktif
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <p class="text-3xl font-black font-heading text-[#D86B43]"
-                           x-text="ringkasanData.pelanggan_nonaktif">{{ $ringkasan['pelanggan_nonaktif'] }}</p>
-                        <p class="text-[11px] font-semibold text-gray-400 mt-1">Akun Nonaktif</p>
-                    </div>
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-red-50 text-red-600 border border-red-200 whitespace-nowrap"
-                          x-text="rasio(ringkasanData.pelanggan_nonaktif, ringkasanData.total_pelanggan) + '% dari total'">
-                        {{ $ringkasan['total_pelanggan'] > 0 ? round($ringkasan['pelanggan_nonaktif'] / $ringkasan['total_pelanggan'] * 100, 1) : 0 }}% dari total
-                    </span>
+            <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Akun Nonaktif</span>
+                <div class="my-2">
+                    <p class="text-3xl font-black font-heading text-[#D86B43]"
+                       x-text="ringkasanData.pelanggan_nonaktif">{{ $ringkasan['pelanggan_nonaktif'] }}</p>
+                </div>
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100"
+                     x-text="rasio(ringkasanData.pelanggan_nonaktif, ringkasanData.total_pelanggan) + '% dari total'">
+                    {{ $ringkasan['total_pelanggan'] > 0 ? round($ringkasan['pelanggan_nonaktif'] / $ringkasan['total_pelanggan'] * 100, 1) : 0 }}% dari total
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <p class="text-3xl font-black font-heading text-[#15AEEA]"
-                           x-text="ringkasanData.pelanggan_baru">{{ $ringkasan['pelanggan_baru'] }}</p>
-                        <p class="text-[11px] font-semibold text-gray-400 mt-1">Pelanggan Baru</p>
-                    </div>
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">
-                        Bulan berjalan
-                    </span>
+            <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Pelanggan Baru</span>
+                <div class="my-2">
+                    <p class="text-3xl font-black font-heading text-[#15AEEA]"
+                       x-text="ringkasanData.pelanggan_baru">{{ $ringkasan['pelanggan_baru'] }}</p>
                 </div>
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Bulan berjalan</div>
             </div>
         </div>
 
@@ -155,8 +144,8 @@
                             <h2 class="text-lg font-bold text-[#1A2024]"
                                 x-text="formMode === 'edit' ? 'Edit Pelanggan' : 'Tambah Pelanggan'">Tambah Pelanggan</h2>
                             <p class="mt-0.5 text-xs text-gray-500"
-                               x-text="formMode === 'edit' ? 'Perbarui data akun pelanggan.' : 'Buat akun pelanggan baru yang tersimpan di database.'">
-                                Buat akun pelanggan baru yang tersimpan di database.
+                               x-text="formMode === 'edit' ? 'Perbarui data akun pelanggan.' : 'Buat akun pelanggan baru.'">
+                                Buat akun pelanggan baru.
                             </p>
                         </div>
                         <button type="button" @click="modalTerbuka = false"

@@ -302,18 +302,24 @@ class PelangganController extends Controller
                 // Escape wildcard LIKE supaya "%" dan "_" dicari sebagai
                 // karakter biasa, bukan sebagai pola pencarian.
                 $pola = '%'.addcslashes($search, '%_\\').'%';
+                $polaStatus = '%'.addcslashes(str_replace([' ', '_', '-'], '', $search), '%_\\').'%';
 
                 // Semua kondisi pencarian (termasuk pencarian ID) berada dalam
                 // satu grup agar filter status tetap diterapkan dengan AND.
-                $query->where(function (Builder $query) use ($pola, $search): void {
+                $query->where(function (Builder $query) use ($pola, $polaStatus, $search): void {
                     $query->whereLike('name', $pola)
                         ->orWhereLike('email', $pola)
-                        ->orWhereLike('no_telepon', $pola);
+                        ->orWhereLike('no_telepon', $pola)
+                        ->orWhereLike('status_akun', $polaStatus);
 
                     // ID ditampilkan sebagai #PL-001, jadi pencarian "001",
                     // "PL-001", maupun "#PL-001" menemukan pelanggan yang sama.
                     if (preg_match('/\d+/', $search, $cocok) === 1) {
                         $query->orWhereKey((int) $cocok[0]);
+                    }
+
+                    if (preg_match('/^(\d+)(?:\s+booking)?$/i', $search, $cocokBooking) === 1) {
+                        $query->orWhereHas('pemesanan', null, '=', (int) $cocokBooking[1]);
                     }
                 });
             })

@@ -27,11 +27,6 @@
                 <div></div> <!-- Spacer kosong -->
 
                 <div class="flex items-center gap-3">
-                    <div class="flex items-center gap-2 bg-white border border-zinc-200/80 px-4 py-2 rounded-full shadow-sm text-xs font-bold text-emerald-700">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                        Basecamp Malang • Online
-                    </div>
-                    @include('partials.tombol-muat-ulang')
                     @include('partials.profil-topbar')
                 </div>
             </header>
@@ -42,8 +37,8 @@
                 <!-- Judul Utama & Aksi Ekspor -->
                 <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div>
-                        <h1 class="text-3xl font-black text-zinc-900 tracking-tight">Laporan Operasional</h1>
-                        <p class="text-xs text-zinc-500 mt-1">Rekapitulasi pendapatan, transaksi sewa, denda, dan penggunaan peralatan basecamp.</p>
+                        <h1 class="text-2xl font-black text-[#1A2024] tracking-tight">Laporan Operasional</h1>
+                        <p class="text-xs text-zinc-500 mt-1">Tinjau pendapatan, transaksi sewa, denda, dan penggunaan peralatan sesuai periode yang dipilih.</p>
                     </div>
 
                     <!-- Tombol Ekspor PDF & Excel -->
@@ -72,8 +67,7 @@
                         <div class="my-2">
                             <div class="text-3xl font-black text-emerald-600">Rp <span class="font-heading" x-text="ringkasanData.pendapatan">{{ $ringkasan['pendapatan'] }}</span></div>
                         </div>
-                        <div class="text-[11px] font-bold pt-2 border-t border-zinc-100"
-                             :class="ringkasanData.pendapatan_tren > 0 ? 'text-emerald-600' : (ringkasanData.pendapatan_tren < 0 ? 'text-rose-600' : 'text-zinc-400')"
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100"
                              x-text="ringkasanData.pendapatan_catatan">{{ $ringkasan['pendapatan_catatan'] }}</div>
                     </div>
 
@@ -83,7 +77,7 @@
                         <div class="my-2">
                             <div class="text-3xl font-black text-blue-600"><span class="font-heading" x-text="ringkasanData.transaksi">{{ $ringkasan['transaksi'] }}</span> <span class="text-xs font-medium font-sans text-zinc-400">sewa</span></div>
                         </div>
-                        <div class="text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100" x-text="'Periode ' + ringkasanData.periode">Periode {{ $ringkasan['periode'] }}</div>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100" x-text="'Periode ' + ringkasanData.periode">Periode {{ $ringkasan['periode'] }}</div>
                     </div>
 
                     <!-- Kartu 3 -->
@@ -92,7 +86,7 @@
                         <div class="my-2">
                             <div class="text-3xl font-black text-amber-600">Rp <span class="font-heading" x-text="ringkasanData.denda">{{ $ringkasan['denda'] }}</span></div>
                         </div>
-                        <div class="text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Keterlambatan & Kerusakan</div>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Keterlambatan & Kerusakan</div>
                     </div>
 
                     <!-- Kartu 4 -->
@@ -101,7 +95,7 @@
                         <div class="my-2">
                             <div class="text-3xl font-black text-teal-600"><span class="font-heading" x-text="ringkasanData.utilisasi">{{ $ringkasan['utilisasi'] }}</span>%</div>
                         </div>
-                        <div class="text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100" x-text="ringkasanData.alat_teratas">{{ $ringkasan['alat_teratas'] }}</div>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100" x-text="ringkasanData.alat_teratas">{{ $ringkasan['alat_teratas'] }}</div>
                     </div>
                 </div>
 

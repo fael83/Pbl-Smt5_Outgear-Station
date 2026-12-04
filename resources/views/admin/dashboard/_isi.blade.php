@@ -56,11 +56,11 @@
                         <div class="my-2">
                             <div class="text-3xl font-black font-heading text-blue-700 tracking-tight">{{ number_format($statistik['booking_aktif'], 0, ',', '.') }}</div>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] pt-2 border-t border-zinc-100">
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
                             @if ($statistik['ambil_hari_ini'] > 0)
-                                <span class="text-emerald-600 font-bold">{{ $statistik['ambil_hari_ini'] }} ambil hari ini</span>
+                                {{ $statistik['ambil_hari_ini'] }} jadwal ambil hari ini
                             @else
-                                <span class="text-zinc-400 font-medium">Tidak ada jadwal ambil hari ini</span>
+                                Tidak ada jadwal ambil hari ini
                             @endif
                         </div>
                     </div>
@@ -71,11 +71,11 @@
                         <div class="my-2">
                             <div class="text-3xl font-black text-amber-600 tracking-tight"><span class="font-heading">{{ number_format($statistik['perlu_verifikasi'], 0, ',', '.') }}</span> <span class="text-xs font-semibold font-sans text-zinc-400">pembayaran</span></div>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] pt-2 border-t border-zinc-100">
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
                             @if ($statistik['perlu_verifikasi'] > 0)
-                                <span class="text-amber-600 font-bold">Menunggu Validasi</span>
+                                Menunggu validasi
                             @else
-                                <span class="text-zinc-400 font-medium">Tidak ada antrean</span>
+                                Tidak ada antrean
                             @endif
                         </div>
                     </div>
@@ -86,8 +86,8 @@
                         <div class="my-2">
                             <div class="text-2xl font-black text-emerald-600 tracking-tight">Rp <span class="font-heading">{{ number_format($statistik['pendapatan_bulan_ini'], 0, ',', '.') }}</span></div>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] pt-2 border-t border-zinc-100">
-                            <span class="text-zinc-400 font-medium">{{ $statistik['transaksi_bulan_ini'] }} transaksi berhasil</span>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
+                            {{ $statistik['transaksi_bulan_ini'] }} transaksi berhasil
                         </div>
                     </div>
 
@@ -97,11 +97,11 @@
                         <div class="my-2">
                             <div class="text-3xl font-black text-rose-600 tracking-tight"><span class="font-heading">{{ number_format($statistik['stok_kritis'], 0, ',', '.') }}</span> <span class="text-xs font-semibold font-sans text-zinc-400">item</span></div>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] pt-2 border-t border-zinc-100" title="Stok tersedia kurang dari atau sama dengan {{ $statistik['batas_kritis_persen'] }}% dari stok total">
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100" title="Stok tersedia kurang dari atau sama dengan {{ $statistik['batas_kritis_persen'] }}% dari stok total">
                             @if ($statistik['stok_kritis'] > 0)
-                                <span class="text-rose-600 font-bold">Menipis / Habis</span>
+                                Menipis atau habis
                             @else
-                                <span class="text-zinc-400 font-medium">Semua stok aman</span>
+                                Semua stok aman
                             @endif
                         </div>
                     </div>
@@ -135,14 +135,23 @@
 
                                 // Baris tabel setelah pencarian & filter status diterapkan.
                                 get filteredRows() {
-                                    const q = this.search.toLowerCase().trim();
+                                    const normalisasi = (nilai) => String(nilai ?? '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+                                    const q = normalisasi(this.search);
+                                    const angkaCari = q.replace(/\D+/g, '');
 
                                     return this.bookings.filter(item => {
                                         const matchStatus = this.selectedFilter === 'semua' || item.status === this.selectedFilter;
-                                        const matchSearch = q === ''
-                                            || item.pelanggan.toLowerCase().includes(q)
-                                            || item.kode.toLowerCase().includes(q)
-                                            || item.label_status.toLowerCase().includes(q);
+                                        const status = normalisasi(item.status);
+                                        const matchSearch = q === '' || [
+                                            item.pelanggan,
+                                            item.kode,
+                                            item.jadwal,
+                                            item.total,
+                                            item.label_status,
+                                            status,
+                                        ].some(nilai => normalisasi(nilai).includes(q)
+                                            || (angkaCari !== '' && String(nilai ?? '').replace(/\D+/g, '').includes(angkaCari)))
+                                            || (q === 'pending' && status === 'menunggu pembayaran');
 
                                         return matchStatus && matchSearch;
                                     });
@@ -181,7 +190,7 @@
                                         <input id="dashboardBookingSearch" 
                                                type="text" 
                                                x-model="search"
-                                               placeholder="Cari pelanggan / status..." 
+                                               placeholder="Cari pelanggan, jadwal, status, total..."
                                                class="bg-zinc-100 border border-zinc-300 text-xs rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-portal-orange w-44 sm:w-56">
                                         <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                                     </div>
@@ -227,19 +236,19 @@
                             </div>
 
                             <div class="min-h-[22rem] overflow-x-auto">
-                                <table class="w-full text-left text-xs">
+                                <table class="w-full text-left text-xs text-gray-600">
                                     <thead>
-                                        <tr class="bg-zinc-50/70 text-zinc-400 font-semibold uppercase text-[10px] tracking-wider border-b border-zinc-100">
+                                        <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-100 text-center">
                                             <th class="py-3 px-5">Pelanggan</th>
                                             <th class="py-3 px-4">Jadwal Sewa</th>
                                             <th class="py-3 px-4">Status</th>
                                             <th class="py-3 px-4">Total</th>
-                                            <th class="py-3 px-5 text-right">Aksi</th>
+                                            <th class="py-3 px-5">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-zinc-100">
                                         <template x-for="item in filteredRows" :key="item.kode">
-                                            <tr class="hover:bg-zinc-50/50 transition">
+                                            <tr class="hover:bg-[#F4EFEA]/40 transition">
                                                 <td class="py-3.5 px-5">
                                                     <div class="flex items-center gap-3">
                                                         <div class="w-8 h-8 rounded-full font-bold flex items-center justify-center text-[11px] flex-shrink-0"
@@ -276,12 +285,13 @@
                                 </table>
                             </div>
                         </div>
+                        
 
                         <!-- VERIFIKASI PEMBAYARAN CEPAT -->
                         <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm space-y-4">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2.5">
-                                    <h3 class="font-bold text-zinc-900 text-sm">Verifikasi Pembayaran</h3>
+                                    <h3 class="font-bold text-zinc-900 text-sm">Pembayaran</h3>
                                     @if ($statistik['perlu_verifikasi'] > 0)
                                         <span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2 py-0.5 rounded-full">{{ $statistik['perlu_verifikasi'] }} Menunggu</span>
                                     @endif

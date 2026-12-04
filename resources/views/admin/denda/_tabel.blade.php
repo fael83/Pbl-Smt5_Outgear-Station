@@ -37,7 +37,7 @@
                            x-model="cari"
                            @input.debounce.350ms="muatTabel()"
                            @keydown.enter.prevent="muatTabel()"
-                           placeholder="Cari ID / pemesanan..."
+                           placeholder="Cari ID, jenis, status, nominal..."
                            class="bg-zinc-100 border border-zinc-300 text-xs rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-portal-orange w-48 sm:w-64">
                     <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                 </div>
@@ -97,18 +97,18 @@
 
                     <!-- Tabel Data Utama dengan Spacing Lega -->
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
+                        <table class="w-full text-left text-xs text-gray-600">
                             <thead>
-                                <tr class="bg-zinc-50/80 text-zinc-400 font-black uppercase text-[10px] tracking-wider border-b border-zinc-100">
+                                <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-100 text-center">
                                     <th class="py-5 px-6">ID & Relasi (FK)</th>
                                     <th class="py-5 px-4">Jenis Denda (Enum)</th>
                                     <th class="py-5 px-4">Nilai Dasar & Tarif Terpakai</th>
                                     <th class="py-5 px-4">Jumlah Denda</th>
                                     <th class="py-5 px-4">Status</th>
-                                    <th class="py-5 px-6 text-right">Aksi</th>
+                                    <th class="py-5 px-6">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-zinc-100 font-medium text-zinc-700">
+                            <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
                                 @forelse ($denda as $dataDenda)
                                     @php
                                         $kelasJenis = match ($dataDenda->jenis_denda) {
@@ -121,9 +121,9 @@
                                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
                                             : 'bg-rose-50 text-rose-700 border-rose-200/60';
                                     @endphp
-                                    <tr class="hover:bg-zinc-50/60 transition">
+                                    <tr class="hover:bg-[#F4EFEA]/40 transition">
                                         <td class="py-5 px-6">
-                                            <div class="font-extrabold text-zinc-900 text-sm">#DND-{{ str_pad((string) $dataDenda->id, 2, '0', STR_PAD_LEFT) }}</div>
+                                            <div class="font-extrabold text-zinc-900">#DND-{{ str_pad((string) $dataDenda->id, 2, '0', STR_PAD_LEFT) }}</div>
                                             <div class="text-[11px] text-zinc-400 font-mono mt-0.5">
                                                 Pengembalian #{{ $dataDenda->pengembalian_id }} ? Pemesanan #{{ $dataDenda->pemesanan_id }}
                                                 @if ($dataDenda->detail_pengembalian_id)
@@ -133,7 +133,7 @@
                                         </td>
                                         <td class="py-5 px-4">
                                             <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-extrabold {{ $kelasJenis }}">
-                                                {{ str_replace('_', ' ', $dataDenda->jenis_denda) }}
+                                                {{ ucfirst(str_replace('_', ' ', $dataDenda->jenis_denda)) }}
                                             </span>
                                         </td>
                                         <td class="py-5 px-4 text-zinc-600">
@@ -142,10 +142,10 @@
                                                 Tarif terkait: {{ $dataDenda->nilai_tarif_terkait !== null ? 'Rp '.number_format((float) $dataDenda->nilai_tarif_terkait, 0, ',', '.') : '?' }}
                                             </div>
                                         </td>
-                                        <td class="py-5 px-4 font-black text-zinc-900 text-sm">Rp {{ number_format((float) $dataDenda->jumlah_denda, 0, ',', '.') }}</td>
+                                        <td class="py-5 px-4 font-black text-zinc-900">Rp {{ number_format((float) $dataDenda->jumlah_denda, 0, ',', '.') }}</td>
                                         <td class="py-5 px-4">
                                             <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-extrabold {{ $kelasStatus }}">
-                                                {{ str_replace('_', ' ', $dataDenda->status) }}
+                                                {{ ucfirst(str_replace('_', ' ', $dataDenda->status)) }}
                                             </span>
                                         </td>
                                         <td class="py-5 px-6 text-right">
