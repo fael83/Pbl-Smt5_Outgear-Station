@@ -156,6 +156,41 @@ class InventarisController extends Controller
                     if (preg_match('/\d+/', $search, $cocok) === 1) {
                         $query->orWhereKey((int) $cocok[0]);
                     }
+
+                    $status = strtolower(str_replace(['_', '-'], ' ', $search));
+
+                    if (str_contains($status, 'sebagian')) {
+                        $query->orWhere(fn (Builder $stok) => $stok
+                            ->where('stok_tersedia', '>', 0)
+                            ->where('stok_rusak', '>', 0));
+                    } elseif (str_contains($status, 'perbaikan') || $status === 'perlu') {
+                        $query->orWhere(fn (Builder $stok) => $stok
+                            ->where('stok_tersedia', '<=', 0)
+                            ->where('stok_rusak', '>', 0));
+                    } elseif (str_contains($status, 'stok habis') || str_contains($status, 'habis')) {
+                        $query->orWhere(fn (Builder $stok) => $stok
+                            ->where('stok_tersedia', '<=', 0)
+                            ->where('stok_rusak', '<=', 0));
+                    } elseif (str_contains($status, 'rusak')) {
+                        $query->orWhere('stok_rusak', '>', 0);
+                    } elseif (str_contains($status, 'tersedia') || str_contains($status, 'siap sewa')) {
+                        $query->orWhere('stok_tersedia', '>', 0);
+                    } elseif (str_contains($status, 'disewa')) {
+                        $query->orWhere('stok_disewa', '>', 0);
+                    }
+
+                    $angkaCari = preg_replace('/\D+/', '', $search);
+
+                    if ($angkaCari !== '') {
+                        $polaAngka = '%'.$angkaCari.'%';
+
+                        $query->orWhereRaw('CAST(alat.tarif_per_hari AS TEXT) LIKE ?', [$polaAngka])
+                            ->orWhereRaw('CAST(alat.nilai_pengganti AS TEXT) LIKE ?', [$polaAngka])
+                            ->orWhereRaw('CAST(alat.stok_total AS TEXT) LIKE ?', [$polaAngka])
+                            ->orWhereRaw('CAST(alat.stok_tersedia AS TEXT) LIKE ?', [$polaAngka])
+                            ->orWhereRaw('CAST(alat.stok_disewa AS TEXT) LIKE ?', [$polaAngka])
+                            ->orWhereRaw('CAST(alat.stok_rusak AS TEXT) LIKE ?', [$polaAngka]);
+                    }
                 });
             })
             ->when($filters['kategori'] > 0, fn (Builder $query) => $query->where('alat.kategori_id', $filters['kategori']))

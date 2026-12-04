@@ -8,7 +8,7 @@
         h1 { font-size: 16px; margin: 0 0 4px; }
         .meta { color: #666; margin-bottom: 12px; }
         table { width: 100%; border-collapse: collapse; }
-        th { background: #f4f4f5; text-align: left; padding: 6px 8px; border-bottom: 1px solid #d4d4d8; font-size: 9px; text-transform: uppercase; }
+        th { background: #f4f4f5; text-align: center; padding: 6px 8px; border-bottom: 1px solid #d4d4d8; font-size: 9px; text-transform: uppercase; }
         td { padding: 6px 8px; border-bottom: 1px solid #ececee; }
         .kosong { text-align: center; color: #888; padding: 20px; }
     </style>

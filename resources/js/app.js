@@ -10,11 +10,17 @@ const tokenCsrf = () =>
     document.querySelector('input[name="_token"]')?.value ??
     '';
 
+const urlSesuaiAsal = (url) => {
+    const tujuan = new URL(url, window.location.href);
+
+    return `${window.location.origin}${tujuan.pathname}${tujuan.search}${tujuan.hash}`;
+};
+
 /**
  * Kirim request dan baca balasan JSON.
  */
 const kirim = async (url, { method = 'GET', body = null } = {}) => {
-    const respons = await fetch(url, {
+    const respons = await fetch(urlSesuaiAsal(url), {
         method,
         credentials: 'same-origin',
         headers: {
@@ -204,18 +210,20 @@ const buatTabelServer = (config = {}, kunciFilter = [], tambahan = {}) => {
                     return;
                 }
 
-                gantiIsi(this.$refs.tabel, data.html);
+                gantiIsi(document.querySelector('[x-ref="tabel"]'), data.html);
                 this.ringkasanData = data.ringkasan ?? this.ringkasanData;
                 this.halaman = halaman;
 
                 if (data.url) {
-                    window.history.replaceState({}, '', data.url);
+                    window.history.replaceState({}, '', urlSesuaiAsal(data.url));
                 }
 
                 if (segarkan) {
                     this.notifikasi('Data diperbarui.');
                 }
-            } catch {
+            } catch (error) {
+                console.error('Gagal memuat tabel admin:', error);
+
                 if (urutan === this.permintaanTerakhir) {
                     this.notifikasi('Tidak dapat terhubung ke server.', true);
                 }
@@ -449,15 +457,17 @@ Alpine.data('halamanPeralatan', (config = {}) => {
                     return;
                 }
 
-                gantiIsi(this.$refs.tabel, data.html);
+                gantiIsi(document.getElementById('tabel-peralatan'), data.html);
                 this.items = Array.isArray(data.items) ? data.items : [];
                 this.ringkasanData = data.ringkasan ?? this.ringkasanData;
                 this.halaman = halaman;
 
                 if (data.url) {
-                    window.history.replaceState({}, '', data.url);
+                    window.history.replaceState({}, '', urlSesuaiAsal(data.url));
                 }
-            } catch {
+            } catch (error) {
+                console.error('Gagal memuat tabel peralatan:', error);
+
                 if (urutan === this.permintaanTerakhir) {
                     this.notifikasi('Tidak dapat terhubung ke server.', true);
                 }
@@ -623,7 +633,8 @@ Alpine.data('halamanPeralatan', (config = {}) => {
                 this.items[indeks] = data.item;
             }
 
-            const baris = this.$refs.tabel.querySelector(`tr[data-alat-id="${data.id}"]`);
+            const baris = document.getElementById('tabel-peralatan')
+                .querySelector(`tr[data-alat-id="${data.id}"]`);
             const masihCocok = !this.adaFilter || this.cocokFilter(data.item);
 
             if (baris && masihCocok && typeof data.baris === 'string') {
@@ -693,11 +704,12 @@ Alpine.data('halamanPeralatan', (config = {}) => {
                 this.ringkasanData = data.ringkasan ?? this.ringkasanData;
                 this.items = this.items.filter((alat) => Number(alat.id) !== Number(data.id));
 
-                this.$refs.tabel.querySelector(`tr[data-alat-id="${data.id}"]`)?.remove();
+                const tabel = document.getElementById('tabel-peralatan');
+                tabel.querySelector(`tr[data-alat-id="${data.id}"]`)?.remove();
 
                 // Kalau halaman jadi kosong, ambil ulang supaya pesan "tidak ada
                 // data" dan pagination ikut diperbarui.
-                const sisaBaris = this.$refs.tabel.querySelectorAll('tbody tr[data-alat-id]').length;
+                const sisaBaris = tabel.querySelectorAll('tbody tr[data-alat-id]').length;
 
                 if (sisaBaris === 0) {
                     this.muatTabel(this.halaman);
@@ -868,15 +880,17 @@ Alpine.data('halamanPelanggan', (config = {}) => {
                     return;
                 }
 
-                gantiIsi(this.$refs.tabel, data.html);
+                gantiIsi(document.querySelector('[x-ref="tabel"]'), data.html);
                 this.items = Array.isArray(data.items) ? data.items : [];
                 this.ringkasanData = data.ringkasan ?? this.ringkasanData;
                 this.halaman = halaman;
 
                 if (data.url) {
-                    window.history.replaceState({}, '', data.url);
+                    window.history.replaceState({}, '', urlSesuaiAsal(data.url));
                 }
-            } catch {
+            } catch (error) {
+                console.error('Gagal memuat tabel pelanggan:', error);
+
                 this.notifikasi('Tidak dapat terhubung ke server.', true);
             } finally {
                 this.memuat = false;
@@ -1132,7 +1146,9 @@ Alpine.data('halamanLaporan', (config = {}) => {
  * server lalu mengganti seluruh data dengan balasan terbaru.
  */
 Alpine.data('halamanPembayaran', (config = {}) => ({
-    tab: 'pelunasan',
+    tab: config.tab === 'pelunasan' ? 'pelunasan' : 'dp',
+    showSearchInput: false,
+    showFilterDropdown: false,
     search: '',
     filterStatus: 'Semua',
     dpList: Array.isArray(config.dp) ? config.dp : [],
@@ -1310,34 +1326,94 @@ Alpine.data('halamanPembayaran', (config = {}) => ({
         this.filterStatus = 'Semua';
     },
 
+    normalisasiPencarian(nilai) {
+        return String(nilai ?? '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+    },
+
+    cocokPencarian(nilai, pencarian) {
+        const q = this.normalisasiPencarian(pencarian);
+        const teks = String(nilai ?? '');
+
+        if (this.normalisasiPencarian(teks).includes(q)) {
+            return true;
+        }
+
+        const angkaCari = q.replace(/\D+/g, '');
+
+        return angkaCari !== '' && teks.replace(/\D+/g, '').includes(angkaCari);
+    },
+
     get adaFilter() {
         return this.search !== '' || this.filterStatus !== 'Semua';
     },
 
     get dpTersaring() {
-        const q = this.search.toLowerCase().trim();
+        const q = this.normalisasiPencarian(this.search);
 
         return this.dpList.filter((i) => {
             const cocokStatus = this.filterStatus === 'Semua' || i.status_transaksi === this.filterStatus;
+            const statusCari = i.status_transaksi === 'pending'
+                ? 'pending menunggu pembayaran'
+                : i.status_transaksi;
+            const nilaiCari = [
+                i.kode_pemesanan,
+                i.pelanggan_nama,
+                i.pelanggan_telp,
+                i.transaction_id,
+                i.metode_label,
+                i.jumlah,
+                this.formatRupiah(i.jumlah),
+                i.status_transaksi,
+                statusCari,
+                i.waktu_bayar,
+            ];
             const cocokCari =
                 q === '' ||
-                i.kode_pemesanan.toLowerCase().includes(q) ||
-                i.pelanggan_nama.toLowerCase().includes(q) ||
-                i.transaction_id.toLowerCase().includes(q);
+                nilaiCari.some((nilai) => this.cocokPencarian(nilai, q));
 
             return cocokStatus && cocokCari;
         });
     },
 
     get pelunasanTersaring() {
-        const q = this.search.toLowerCase().trim();
+        const q = this.normalisasiPencarian(this.search);
 
         return this.pelunasanList.filter((i) => {
             const cocokStatus = this.filterStatus === 'Semua' || i.status === this.filterStatus;
+            const statusCari = {
+                menunggu: 'pending menunggu pembayaran',
+                belum_bayar: 'belum dibayar belum lunas',
+                lunas: 'lunas dibayar',
+            }[i.status] ?? i.status;
+            const keteranganPengembalian = i.dikembalikan
+                ? `Barang sudah dikembalikan terlambat ${i.hari_terlambat} hari`
+                : 'Belum dikembalikan';
+            const nilaiCari = [
+                i.kode_pemesanan,
+                i.pelanggan_nama,
+                i.pelanggan_telp,
+                keteranganPengembalian,
+                i.hari_terlambat,
+                i.total_biaya,
+                this.formatRupiah(i.total_biaya),
+                i.dp,
+                this.formatRupiah(i.dp),
+                i.sisa_sewa,
+                this.formatRupiah(i.sisa_sewa),
+                i.denda,
+                this.formatRupiah(i.denda),
+                ...i.rincian_denda.flatMap((d) => [d.jenis, d.jumlah, this.formatRupiah(d.jumlah)]),
+                i.total_tagihan,
+                this.formatRupiah(i.total_tagihan),
+                i.status,
+                statusCari,
+                i.status_pemesanan,
+                i.metode,
+                i.waktu_bayar,
+            ];
             const cocokCari =
                 q === '' ||
-                i.kode_pemesanan.toLowerCase().includes(q) ||
-                i.pelanggan_nama.toLowerCase().includes(q);
+                nilaiCari.some((nilai) => this.cocokPencarian(nilai, q));
 
             return cocokStatus && cocokCari;
         });
