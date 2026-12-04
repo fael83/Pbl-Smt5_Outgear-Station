@@ -1,6 +1,6 @@
 {{-- Agenda serah terima: booking dikonfirmasi yang jadwal ambilnya hari ini / lewat. --}}
 <div class="bg-white rounded-2xl border border-zinc-200/70 shadow-sm overflow-hidden"
-     x-data="agendaSerahTerima({ agenda: {{ Js::from($agenda) }} })">
+    x-data="agendaSerahTerima({ agenda: {{ Js::from($agenda) }} })">
 
     <div class="p-5 border-b border-zinc-100 space-y-3">
         <div>
@@ -26,7 +26,7 @@
             </button>
         </div>
         <input type="text" x-model="cari" placeholder="Cari kode / nama pelanggan..."
-               class="bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-portal-orange">
+            class="bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-portal-orange">
     </div>
 
     <div class="overflow-x-auto max-h-96 overflow-y-auto">
@@ -63,7 +63,9 @@
                     </tr>
                 </template>
                 <template x-if="tampil.length === 0">
-                    <tr><td colspan="5" class="py-10 text-center text-sm text-zinc-400" x-text="cari ? 'Tidak ada yang cocok dengan pencarian.' : 'Tidak ada booking pada tab ini.'"></td></tr>
+                    <tr>
+                        <td colspan="5" class="py-10 text-center text-sm text-zinc-400" x-text="cari ? 'Tidak ada yang cocok dengan pencarian.' : 'Tidak ada booking pada tab ini.'"></td>
+                    </tr>
                 </template>
             </tbody>
         </table>
@@ -71,7 +73,7 @@
 
     <!-- Modal checklist awal -->
     <div x-cloak x-show="terpilih" x-transition.opacity style="display:none"
-         class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
         <div @click.away="tutup()" class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-zinc-200">
             <div class="bg-zinc-900 text-white p-5 flex items-center justify-between sticky top-0">
                 <div>
@@ -88,10 +90,12 @@
                         <template x-for="i in form.items" :key="i.detail_pemesanan_id">
                             <div class="grid grid-cols-12 gap-2 items-center bg-zinc-50 border border-zinc-200 rounded-xl p-3">
                                 <div class="col-span-12 sm:col-span-5 font-bold text-zinc-900" x-text="i.alat"></div>
-                                <label class="col-span-6 sm:col-span-3 text-zinc-500">Jumlah (dipesan <span x-text="i.dipesan"></span>)
-                                    <input type="number" min="0" :max="i.dipesan" x-model.number="i.jumlah_disiapkan"
-                                           class="mt-1 w-full border border-zinc-300 rounded-lg px-2 py-1.5 text-xs">
-                                </label>
+                                <div class="col-span-6 sm:col-span-3 text-zinc-500">
+                                    Jumlah Dipesan
+                                    <div class="mt-1 w-full bg-zinc-100 border border-zinc-200 rounded-lg px-2 py-1.5 text-xs font-bold text-zinc-800">
+                                        <span x-text="i.dipesan"></span> unit
+                                    </div>
+                                </div>
                                 <label class="col-span-6 sm:col-span-4 text-zinc-500">Kondisi awal
                                     <select x-model="i.kondisi_awal" class="mt-1 w-full border border-zinc-300 rounded-lg px-2 py-1.5 text-xs">
                                         <option value="baik">Baik</option>
@@ -109,17 +113,17 @@
                     </label>
                     <label class="text-zinc-500 font-semibold">Nomor KTP (16 digit)
                         <input type="text" inputmode="numeric" maxlength="16" x-model="form.nomor_ktp" placeholder="3573xxxxxxxxxxxx"
-                               class="mt-1 w-full border border-zinc-300 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900">
+                            class="mt-1 w-full border border-zinc-300 rounded-lg px-3 py-2 text-xs font-mono text-zinc-900">
                     </label>
                 </div>
 
                 <p x-show="pesan" x-text="pesan" class="text-xs font-semibold rounded-lg px-3 py-2"
-                   :class="pesanGagal ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'"></p>
+                    :class="pesanGagal ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'"></p>
 
                 <div class="flex gap-2">
                     <button @click="tutup()" class="w-1/3 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold py-2.5 rounded-xl transition">Batal</button>
                     <button @click="simpan()" :disabled="kirimSedang" class="w-2/3 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-bold py-2.5 rounded-xl shadow transition"
-                            x-text="kirimSedang ? 'Menyimpan…' : 'Simpan & Serahkan Barang'"></button>
+                        x-text="kirimSedang ? 'Menyimpan…' : 'Simpan & Serahkan Barang'"></button>
                 </div>
             </div>
         </div>

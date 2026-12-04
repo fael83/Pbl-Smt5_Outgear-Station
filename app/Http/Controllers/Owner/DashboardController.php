@@ -72,18 +72,13 @@ class DashboardController extends Controller
             ->get();
 
         // 2. Pemesanan terlambat dan belum memiliki data pengembalian
-        $terlambat = DB::table('pemesanan')
-            ->leftJoin('pengembalian', 'pemesanan.id', '=', 'pengembalian.pemesanan_id')
-            ->whereDate('pemesanan.tanggal_selesai', '<', now()->toDateString())
-            ->whereNull('pengembalian.id')
-            ->select(
-                'pemesanan.id',
-                'pemesanan.kode_pemesanan',
-                'pemesanan.tanggal_selesai'
-            )
-            ->orderBy('pemesanan.tanggal_selesai')
+        $terlambat = Pemesanan::query()
+            ->where('status', 'berlangsung')
+            ->whereDate('tanggal_selesai', '<', today())
+            ->whereDoesntHave('pengembalian')
+            ->select('id', 'kode_pemesanan', 'tanggal_selesai')
+            ->orderBy('tanggal_selesai')
             ->get();
-
         // 3. Denda yang belum dibayar
         $dendaBelumDibayar = Denda::with([
             'pemesanan',

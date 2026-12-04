@@ -15,15 +15,18 @@
 <aside class="sticky top-0 h-screen w-64 bg-portal-sidebar text-white flex flex-col flex-shrink-0 z-40 select-none">
     
     <!-- Logo & Brand -->
-    <div class="p-6 border-b border-zinc-800 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-portal-orange flex items-center justify-center font-black text-white text-sm shadow-md">OS</div>
-            <div>
-                <h1 class="font-extrabold text-sm tracking-wide text-white leading-tight">OutGear Station</h1>
-                <span class="text-[9px] tracking-widest text-portal-orange font-bold uppercase">PETUGAS GUDANG</span>
-            </div>
+<div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+        <img 
+            src="{{ asset('images/logo.png') }}" 
+            alt="Logo OutGear Station" 
+            class="w-14 h-14 object-contain shrink-0 scale-125">
+        <div>
+            <h1 class="font-extrabold text-sm tracking-wide text-white leading-tight">OutGear Station</h1>
+            <span class="text-[9px] tracking-widest text-portal-orange font-bold uppercase">PETUGAS GUDANG</span>
         </div>
     </div>
+</div>
 
     <!-- Navigasi Menu (Sesuai Use Case Petugas Gudang) -->
     <nav class="flex-grow px-4 py-4 space-y-1.5 overflow-y-auto text-sm">
