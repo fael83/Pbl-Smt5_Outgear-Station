@@ -32,7 +32,7 @@ class LaporanController extends Controller
     /** @var array<int, int> */
     private const PER_PAGE = [10, 25, 50];
 
-    private const TIPE = ['pendapatan', 'penyewaan', 'denda'];
+    private const TIPE = ['pendapatan', 'penyewaan'];
 
     /** Periode bawaan: 30 hari terakhir (termasuk hari ini). */
     private const HARI_BAWAAN = 30;
