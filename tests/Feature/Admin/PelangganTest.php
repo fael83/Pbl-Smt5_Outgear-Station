@@ -7,18 +7,21 @@ use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
 
-beforeEach(function () {
-    $this->admin = User::create([
+function createPelangganAdmin(): User
+{
+    return User::create([
         'name' => 'Rafael',
         'email' => 'admin-pelanggan@example.test',
         'password' => 'password',
         'role' => Role::Admin,
         'status_akun' => 'aktif',
     ]);
-});
+}
 
 it('displays customer management page with summary cards and customer list for admin', function () {
-    $customer = User::create([
+    $admin = createPelangganAdmin();
+
+    User::create([
         'name' => 'Pelanggan Uji',
         'email' => 'pelanggan-uji@example.test',
         'password' => 'password',
@@ -27,7 +30,7 @@ it('displays customer management page with summary cards and customer list for a
         'status_akun' => 'aktif',
     ]);
 
-    $this->actingAs($this->admin)
+    $this->actingAs($admin)
         ->get(route('admin.pelanggan'))
         ->assertOk()
         ->assertSee('Data Pelanggan')
@@ -37,11 +40,14 @@ it('displays customer management page with summary cards and customer list for a
         ->assertSee('Akun Nonaktif')
         ->assertSee('Pelanggan Baru')
         ->assertSee('Pelanggan Uji')
+        ->assertSee('Edit')
+        ->assertSee('name="status_akun"', false)
+        ->assertDontSee('Hapus')
         ->assertSee('pelanggan-uji@example.test');
 });
 
 it('allows admin to create a new customer account with valid data', function () {
-    $this->actingAs($this->admin)
+    $this->actingAs(createPelangganAdmin())
         ->post(route('admin.pelanggan.store'), [
             'name' => 'Pelanggan Baru',
             'email' => 'pelanggan-baru@example.test',
@@ -62,7 +68,7 @@ it('allows admin to create a new customer account with valid data', function () 
 });
 
 it('rejects creating a customer when required fields or password confirmation are invalid', function () {
-    $this->actingAs($this->admin)
+    $this->actingAs(createPelangganAdmin())
         ->post(route('admin.pelanggan.store'), [
             'name' => '',
             'email' => 'bukan-email',
@@ -82,19 +88,28 @@ it('allows admin to update customer data', function () {
         'status_akun' => 'aktif',
     ]);
 
-    $this->actingAs($this->admin)
-        ->put(route('admin.pelanggan.update', $customer->id), [
+    $pesanBerhasil = 'Data pelanggan "Nama Diperbarui" berhasil diperbarui.';
+
+    $response = $this->actingAs(createPelangganAdmin())
+        ->followingRedirects()
+        ->put(route('admin.pelanggan.update', $customer->getKey()), [
             'name' => 'Nama Diperbarui',
             'email' => 'edit-pelanggan@example.test',
             'no_telepon' => '082222222222',
-            'status_akun' => 'aktif',
-        ])
-        ->assertSessionHasNoErrors();
+            'status_akun' => 'nonaktif',
+        ]);
+
+    $response->assertOk()
+        ->assertSee($pesanBerhasil)
+        ->assertDontSee('✅', false);
+    $teksHalaman = html_entity_decode(strip_tags($response->getContent()));
+    expect(substr_count($teksHalaman, $pesanBerhasil))->toBe(1);
 
     $this->assertDatabaseHas('users', [
-        'id' => $customer->id,
+        'id' => $customer->getKey(),
         'name' => 'Nama Diperbarui',
         'no_telepon' => '082222222222',
+        'status_akun' => 'nonaktif',
     ]);
 });
 
@@ -107,11 +122,11 @@ it('allows admin to delete a customer account', function () {
         'status_akun' => 'aktif',
     ]);
 
-    $this->actingAs($this->admin)
-        ->delete(route('admin.pelanggan.destroy', $customer->id))
+    $this->actingAs(createPelangganAdmin())
+        ->delete(route('admin.pelanggan.destroy', $customer->getKey()))
         ->assertSessionHasNoErrors();
 
     $this->assertDatabaseMissing('users', [
-        'id' => $customer->id,
+        'id' => $customer->getKey(),
     ]);
 });

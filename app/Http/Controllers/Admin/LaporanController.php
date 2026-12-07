@@ -294,17 +294,30 @@ class LaporanController extends Controller
     {
         [$awal, $akhir] = $this->rentang($filters);
         $kataKunci = $filters['search'];
+        $dendaDibayar = DB::table('denda')
+            ->selectRaw('DATE(updated_at) as tanggal')
+            ->selectRaw('SUM(jumlah_denda) as jumlah_denda')
+            ->where('status', 'lunas')
+            ->where('updated_at', '>=', $awal)
+            ->where('updated_at', '<', $akhir)
+            ->groupByRaw('DATE(updated_at)');
+        $pembayaranDenda = "SUM(CASE WHEN pembayaran.jenis_pembayaran = 'denda' THEN pembayaran.jumlah ELSE 0 END)";
+        $dendaTerbayar = "CASE WHEN COALESCE(MAX(denda_dibayar.jumlah_denda), 0) > {$pembayaranDenda} THEN COALESCE(MAX(denda_dibayar.jumlah_denda), 0) ELSE {$pembayaranDenda} END";
+        $pendapatanSewa = "SUM(pembayaran.jumlah) - ({$dendaTerbayar})";
 
         return DB::table('pembayaran')
-            ->selectRaw("DATE(waktu_bayar) as tanggal")
+            ->leftJoinSub($dendaDibayar, 'denda_dibayar', function ($join): void {
+                $join->on(DB::raw('DATE(pembayaran.waktu_bayar)'), '=', 'denda_dibayar.tanggal');
+            })
+            ->selectRaw('DATE(pembayaran.waktu_bayar) as tanggal')
             ->selectRaw('count(*) as jumlah_transaksi')
-            ->selectRaw("sum(case when jenis_pembayaran <> 'denda' then jumlah else 0 end) as pendapatan_sewa")
-            ->selectRaw("sum(case when jenis_pembayaran = 'denda' then jumlah else 0 end) as pendapatan_denda")
-            ->selectRaw('sum(jumlah) as total')
-            ->where('status_transaksi', 'berhasil')
-            ->where('waktu_bayar', '>=', $awal)
-            ->where('waktu_bayar', '<', $akhir)
-            ->when($kataKunci !== '', function ($query) use ($kataKunci): void {
+            ->selectRaw("{$pendapatanSewa} as pendapatan_sewa")
+            ->selectRaw("({$dendaTerbayar}) as pendapatan_denda")
+            ->selectRaw('sum(pembayaran.jumlah) as total')
+            ->where('pembayaran.status_transaksi', 'berhasil')
+            ->where('pembayaran.waktu_bayar', '>=', $awal)
+            ->where('pembayaran.waktu_bayar', '<', $akhir)
+            ->when($kataKunci !== '', function ($query) use ($kataKunci, $pendapatanSewa, $dendaTerbayar): void {
                 $searchLower = strtolower($kataKunci);
                 $polaTanggal = "%{$kataKunci}%";
                 $bulanCari = [
@@ -329,27 +342,27 @@ class LaporanController extends Controller
                     }
                 }
 
-                $kondisi = 'CAST(DATE(waktu_bayar) AS TEXT) LIKE ?';
+                $kondisi = 'CAST(DATE(pembayaran.waktu_bayar) AS TEXT) LIKE ?';
                 $bindings = [$polaTanggal];
                 $angkaCari = preg_replace('/\D+/', '', $kataKunci);
 
                 if ($angkaCari !== '') {
                     $polaAngka = '%'.$angkaCari.'%';
                     $kondisi .= ' OR CAST(COUNT(*) AS TEXT) LIKE ?';
-                    $kondisi .= " OR CAST(SUM(CASE WHEN jenis_pembayaran <> 'denda' THEN jumlah ELSE 0 END) AS TEXT) LIKE ?";
-                    $kondisi .= " OR CAST(SUM(CASE WHEN jenis_pembayaran = 'denda' THEN jumlah ELSE 0 END) AS TEXT) LIKE ?";
-                    $kondisi .= ' OR CAST(SUM(jumlah) AS TEXT) LIKE ?';
+                    $kondisi .= " OR CAST(({$pendapatanSewa}) AS TEXT) LIKE ?";
+                    $kondisi .= " OR CAST(({$dendaTerbayar}) AS TEXT) LIKE ?";
+                    $kondisi .= ' OR CAST(SUM(pembayaran.jumlah) AS TEXT) LIKE ?';
                     array_push($bindings, $polaAngka, $polaAngka, $polaAngka, $polaAngka);
                 }
 
-                $kondisi .= " OR SUM(CASE WHEN LOWER(COALESCE(transaction_id, '')) LIKE LOWER(?)";
+                $kondisi .= " OR SUM(CASE WHEN LOWER(COALESCE(pembayaran.transaction_id, '')) LIKE LOWER(?)";
                 $kondisi .= ' OR EXISTS (SELECT 1 FROM pemesanan WHERE pemesanan.id = pembayaran.pemesanan_id AND LOWER(pemesanan.kode_pemesanan) LIKE LOWER(?))';
                 $kondisi .= ' THEN 1 ELSE 0 END) > 0';
                 array_push($bindings, "%{$kataKunci}%", "%{$kataKunci}%");
 
                 $query->havingRaw('('.$kondisi.')', $bindings);
             })
-            ->groupByRaw('DATE(waktu_bayar)')
+            ->groupByRaw('DATE(pembayaran.waktu_bayar)')
             ->orderByDesc('tanggal');
     }
 
@@ -479,7 +492,7 @@ class LaporanController extends Controller
                 (select coalesce(sum(jumlah), 0) from pembayaran where status_transaksi = 'berhasil' and waktu_bayar >= ? and waktu_bayar < ?) as pendapatan,
                 (select coalesce(sum(jumlah), 0) from pembayaran where status_transaksi = 'berhasil' and waktu_bayar >= ? and waktu_bayar < ?) as pendapatan_lalu,
                 (select count(*) from pemesanan where tanggal_mulai >= ? and tanggal_mulai < ? and status <> 'dibatalkan') as transaksi,
-                (select coalesce(sum(jumlah_denda), 0) from denda where created_at >= ? and created_at < ?) as denda,
+                (select coalesce(sum(jumlah_denda), 0) from denda where status = 'lunas' and updated_at >= ? and updated_at < ?) as denda,
                 (select coalesce(sum(stok_disewa), 0) from alat) as disewa,
                 (select coalesce(sum(stok_total), 0) from alat) as total_stok",
             [

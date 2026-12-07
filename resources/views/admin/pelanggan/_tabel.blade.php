@@ -92,7 +92,7 @@
             </thead>
             <tbody class="divide-y divide-gray-100">
                 @forelse ($daftarPelanggan as $pelanggan)
-                    @include('admin.pelanggan._baris', ['pelanggan' => $pelanggan, 'filters' => $filters])
+                    @include('admin.pelanggan._baris', ['pelanggan' => $pelanggan])
                 @empty
                     <tr>
                         <td colspan="7" class="p-10 text-center">
