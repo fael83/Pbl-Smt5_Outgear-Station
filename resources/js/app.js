@@ -1014,6 +1014,28 @@ Alpine.data('halamanPemesanan', (config = {}) =>
     buatTabelServer(config, ['status'], {
         labelStatus: { ...(config.labelStatus ?? {}) },
 
+        detail: null,
+
+        bukaDetail(data) {
+            this.detail = data;
+        },
+
+        tutupDetail() {
+            this.detail = null;
+        },
+
+        rp(angka) {
+            return 'Rp ' + Number(angka || 0).toLocaleString('id-ID');
+        },
+
+        labelJenis(jenis) {
+            return { dp: 'DP', pelunasan: 'Pelunasan', denda: 'Denda' }[jenis] ?? jenis;
+        },
+
+        labelBayar(status) {
+            return { pending: 'Menunggu', berhasil: 'Berhasil', gagal: 'Gagal' }[status] ?? status;
+        },
+
         /** Teks pada chip "Filter: …". */
         get labelFilter() {
             return this.labelStatus[this.filter.status] ?? 'Semua Status';
@@ -1061,7 +1083,7 @@ Alpine.data('halamanDenda', (config = {}) =>
 /**
  * Komponen halaman admin "Laporan Operasional" (/admin/laporan).
  *
- * Satu tab laporan (pendapatan, penyewaan, atau denda) dimuat dari database
+ * Tab laporan pendapatan atau penyewaan dimuat dari database
  * sesuai rentang tanggal dan kata kunci lewat GET /admin/laporan/tabel.
  * Mengganti tab atau mengetik pencarian hanya memuat tabelnya; mengubah
  * rentang tanggal atau menekan muat ulang juga menghitung ulang kartu
@@ -1104,7 +1126,6 @@ Alpine.data('halamanLaporan', (config = {}) => {
                 {
                     pendapatan: 'Ringkasan Pendapatan',
                     penyewaan: 'Histori Penyewaan',
-                    denda: 'Laporan Denda',
                 }[this.filter.tipe] ?? 'Ringkasan Pendapatan'
             );
         },

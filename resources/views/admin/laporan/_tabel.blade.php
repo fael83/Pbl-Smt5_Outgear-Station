@@ -15,13 +15,11 @@
     $labelTab = [
         'pendapatan' => 'Ringkasan Pendapatan',
         'penyewaan' => 'Histori Penyewaan',
-        'denda' => 'Laporan Denda',
     ];
 
     $placeholder = [
         'pendapatan' => 'Cari tanggal, transaksi, nominal...',
         'penyewaan' => 'Cari kode, pelanggan, jadwal, status, total...',
-        'denda' => 'Cari ID, jenis, nominal, status...',
     ][$tipeAktif];
 
     $kelasStatusSewa = [
