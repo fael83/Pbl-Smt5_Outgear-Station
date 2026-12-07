@@ -98,6 +98,7 @@
                                 <input x-ref="pembayaranSearchInput"
                                        type="text"
                                        x-model="search"
+                                       @input="resetHalaman()"
                                        placeholder="Cari kode, pelanggan, metode, nominal..."
                                        class="bg-zinc-100 border border-zinc-300 text-xs rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-portal-orange w-48 sm:w-64">
                                 <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
@@ -125,21 +126,21 @@
                                      x-transition
                                      class="absolute right-0 mt-2 w-48 bg-white border border-zinc-200 rounded-xl shadow-lg py-1.5 z-50 text-xs font-medium">
                                     <div class="px-3 py-1.5 font-bold text-zinc-400 uppercase text-[10px] tracking-wider border-b border-zinc-100">Status Pembayaran</div>
-                                    <button type="button" @click="filterStatus = 'Semua'; showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-zinc-700 flex items-center justify-between">
+                                    <button type="button" @click="ubahFilterStatus('Semua'); showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-zinc-700 flex items-center justify-between">
                                         <span>Semua Status</span>
                                         <span x-show="filterStatus === 'Semua'" class="text-portal-orange font-bold">✓</span>
                                     </button>
                                     <template x-if="tab === 'dp'">
                                         <div>
-                                            <button type="button" @click="filterStatus = 'pending'; showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-amber-700 flex items-center justify-between">
+                                            <button type="button" @click="ubahFilterStatus('pending'); showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-amber-700 flex items-center justify-between">
                                                 <span>Pending</span>
                                                 <span x-show="filterStatus === 'pending'" class="text-portal-orange font-bold">✓</span>
                                             </button>
-                                            <button type="button" @click="filterStatus = 'berhasil'; showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-emerald-700 flex items-center justify-between">
+                                            <button type="button" @click="ubahFilterStatus('berhasil'); showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-emerald-700 flex items-center justify-between">
                                                 <span>Berhasil</span>
                                                 <span x-show="filterStatus === 'berhasil'" class="text-portal-orange font-bold">✓</span>
                                             </button>
-                                            <button type="button" @click="filterStatus = 'gagal'; showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-rose-700 flex items-center justify-between">
+                                            <button type="button" @click="ubahFilterStatus('gagal'); showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-rose-700 flex items-center justify-between">
                                                 <span>Gagal</span>
                                                 <span x-show="filterStatus === 'gagal'" class="text-portal-orange font-bold">✓</span>
                                             </button>
@@ -147,15 +148,15 @@
                                     </template>
                                     <template x-if="tab === 'pelunasan'">
                                         <div>
-                                            <button type="button" @click="filterStatus = 'belum_bayar'; showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-rose-700 flex items-center justify-between">
+                                            <button type="button" @click="ubahFilterStatus('belum_bayar'); showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-rose-700 flex items-center justify-between">
                                                 <span>Belum Dibayar</span>
                                                 <span x-show="filterStatus === 'belum_bayar'" class="text-portal-orange font-bold">✓</span>
                                             </button>
-                                            <button type="button" @click="filterStatus = 'menunggu'; showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-amber-700 flex items-center justify-between">
+                                            <button type="button" @click="ubahFilterStatus('menunggu'); showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-amber-700 flex items-center justify-between">
                                                 <span>Menunggu Midtrans</span>
                                                 <span x-show="filterStatus === 'menunggu'" class="text-portal-orange font-bold">✓</span>
                                             </button>
-                                            <button type="button" @click="filterStatus = 'lunas'; showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-emerald-700 flex items-center justify-between">
+                                            <button type="button" @click="ubahFilterStatus('lunas'); showFilterDropdown = false" class="w-full text-left px-4 py-2 hover:bg-zinc-50 text-emerald-700 flex items-center justify-between">
                                                 <span>Lunas</span>
                                                 <span x-show="filterStatus === 'lunas'" class="text-portal-orange font-bold">✓</span>
                                             </button>
@@ -169,7 +170,8 @@
                     </div>
 
                     <!-- TAB PELUNASAN -->
-                    <div x-show="tab === 'pelunasan'" class="overflow-x-auto">
+                    <div x-show="tab === 'pelunasan'">
+                        <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs text-gray-600">
                             <thead>
                                 <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-200 text-center">
@@ -184,7 +186,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
-                                <template x-for="item in pelunasanTersaring" :key="item.id">
+                                <template x-for="item in pelunasanPagination.items" :key="item.id">
                                     <tr class="hover:bg-[#F4EFEA]/40 transition align-top">
                                         <td class="p-4">
                                             <div class="font-bold text-zinc-900" x-text="item.pelanggan_nama"></div>
@@ -246,10 +248,49 @@
                                 </template>
                             </tbody>
                         </table>
+                        </div>
+                        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 px-5 py-4 border-t border-zinc-100">
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                                <div class="flex items-center gap-2">
+                                    <label for="pelunasan-per-page" class="text-xs text-zinc-500">Baris per halaman:</label>
+                                    <select id="pelunasan-per-page" x-model.number="perPage" @change="resetHalaman()"
+                                            class="bg-zinc-50 border border-zinc-200 rounded-lg px-2 py-1 text-xs font-semibold text-zinc-700">
+                                        <option value="10">10</option>
+                                        <option value="25">25</option>
+                                        <option value="50">50</option>
+                                    </select>
+                                </div>
+                                <p class="text-xs text-zinc-500">
+                                    Showing <span x-text="pelunasanPagination.itemPertama"></span> to
+                                    <span x-text="pelunasanPagination.itemTerakhir"></span> of
+                                    <span x-text="pelunasanPagination.total"></span> results
+                                </p>
+                            </div>
+                            <div class="inline-flex items-stretch overflow-hidden rounded-lg border border-zinc-700 bg-zinc-800">
+                                <button type="button" @click="pelunasanPage = Math.max(1, pelunasanPage - 1)"
+                                        :disabled="pelunasanPage <= 1" aria-label="Halaman sebelumnya"
+                                        class="flex w-10 items-center justify-center text-zinc-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m14 18-6-6 6-6"></path></svg>
+                                </button>
+                                <template x-for="halaman in pelunasanPagination.nomorHalaman" :key="halaman">
+                                    <button type="button" @click="pelunasanPage = halaman"
+                                            :aria-current="pelunasanPage === halaman ? 'page' : null"
+                                            :class="pelunasanPage === halaman ? 'bg-zinc-700 text-white' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'"
+                                            class="min-w-12 border-l border-zinc-700 px-4 py-2 text-sm font-bold"
+                                            x-text="halaman"></button>
+                                </template>
+                                <button type="button" @click="pelunasanPage = Math.min(pelunasanPagination.totalHalaman, pelunasanPage + 1)"
+                                        :disabled="pelunasanPage >= pelunasanPagination.totalHalaman" aria-label="Halaman selanjutnya"
+                                        class="flex w-10 items-center justify-center border-l border-zinc-700 text-zinc-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40">
+                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10 18 6-6-6-6"></path></svg>
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- TAB DP -->
-                    <div x-show="tab === 'dp'" class="overflow-x-auto">
+                    <div x-show="tab === 'dp'">
+                        <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs text-gray-600">
                             <thead>
                                 <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-200 text-center">
@@ -263,7 +304,7 @@
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
-                                <template x-for="item in dpTersaring" :key="item.id">
+                                <template x-for="item in dpPagination.items" :key="item.id">
                                     <tr class="hover:bg-[#F4EFEA]/40 transition">
                                         <td class="p-4">
                                             <div class="font-bold text-zinc-900" x-text="item.pelanggan_nama"></div>
@@ -304,6 +345,43 @@
                                 </template>
                             </tbody>
                         </table>
+                    </div>
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 px-5 py-4 border-t border-zinc-100">
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <div class="flex items-center gap-2">
+                                <label for="dp-per-page" class="text-xs text-zinc-500">Baris per halaman:</label>
+                                <select id="dp-per-page" x-model.number="perPage" @change="resetHalaman()"
+                                        class="bg-zinc-50 border border-zinc-200 rounded-lg px-2 py-1 text-xs font-semibold text-zinc-700">
+                                    <option value="10">10</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                </select>
+                            </div>
+                            <p class="text-xs text-zinc-500">
+                                Showing <span x-text="dpPagination.itemPertama"></span> to
+                                <span x-text="dpPagination.itemTerakhir"></span> of
+                                <span x-text="dpPagination.total"></span> results
+                            </p>
+                        </div>
+                        <div class="inline-flex items-stretch overflow-hidden rounded-lg border border-zinc-700 bg-zinc-800">
+                            <button type="button" @click="dpPage = Math.max(1, dpPage - 1)"
+                                    :disabled="dpPage <= 1" aria-label="Halaman sebelumnya"
+                                    class="flex w-10 items-center justify-center text-zinc-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m14 18-6-6 6-6"></path></svg>
+                            </button>
+                            <template x-for="halaman in dpPagination.nomorHalaman" :key="halaman">
+                                <button type="button" @click="dpPage = halaman"
+                                        :aria-current="dpPage === halaman ? 'page' : null"
+                                        :class="dpPage === halaman ? 'bg-zinc-700 text-white' : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'"
+                                        class="min-w-12 border-l border-zinc-700 px-4 py-2 text-sm font-bold"
+                                        x-text="halaman"></button>
+                            </template>
+                            <button type="button" @click="dpPage = Math.min(dpPagination.totalHalaman, dpPage + 1)"
+                                    :disabled="dpPage >= dpPagination.totalHalaman" aria-label="Halaman selanjutnya"
+                                    class="flex w-10 items-center justify-center border-l border-zinc-700 text-zinc-300 hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40">
+                                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10 18 6-6-6-6"></path></svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
