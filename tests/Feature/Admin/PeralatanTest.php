@@ -42,6 +42,8 @@ it('displays equipment management page with summary cards and equipment list for
         ->assertOk()
         ->assertSee('Data Peralatan')
         ->assertSee('Tambah Peralatan')
+        ->assertSee('name="stok_rusak"', false)
+        ->assertSee('Stok siap sewa setelah disimpan')
         ->assertSee('Tenda Dome Uji');
 });
 
@@ -117,6 +119,38 @@ it('allows admin to update existing equipment data', function () {
         'nilai_pengganti' => 450000,
         'stok_total' => 10,
         'stok_tersedia' => 10,
+    ]);
+});
+
+it('moves recovered damaged units into available stock when editing equipment', function () {
+    $alat = Alat::create([
+        'kategori_id' => $this->kategori->id,
+        'nama' => 'Tenda Perlu Perbaikan',
+        'tarif_per_hari' => 45000,
+        'nilai_pengganti' => 600000,
+        'stok_total' => 10,
+        'stok_tersedia' => 5,
+        'stok_disewa' => 2,
+        'stok_rusak' => 3,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->put(route('admin.peralatan.update', $alat), [
+            'kategori_id' => $this->kategori->id,
+            'nama' => 'Tenda Perlu Perbaikan',
+            'tarif_per_hari' => 45000,
+            'nilai_pengganti' => 600000,
+            'stok_total' => 10,
+            'stok_rusak' => 1,
+        ])
+        ->assertSessionHasNoErrors();
+
+    $this->assertDatabaseHas('alat', [
+        'id' => $alat->getKey(),
+        'stok_total' => 10,
+        'stok_disewa' => 2,
+        'stok_rusak' => 1,
+        'stok_tersedia' => 7,
     ]);
 });
 

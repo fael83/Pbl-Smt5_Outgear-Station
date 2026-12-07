@@ -510,6 +510,15 @@ Alpine.data('halamanPeralatan', (config = {}) => {
             return this.items.find((alat) => Number(alat.id) === Number(id));
         },
 
+        get stokSiapSewa() {
+            return Math.max(
+                0,
+                Number(this.form.stok_total || 0) -
+                    Number(this.form.stok_disewa || 0) -
+                    Number(this.form.stok_rusak || 0),
+            );
+        },
+
         // --- Modal tambah / edit ---
 
         /** Kosongkan pilihan berkas dan tampilkan foto yang sudah tersimpan (bila ada). */

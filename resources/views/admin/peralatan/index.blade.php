@@ -216,6 +216,14 @@
                             <p class="mt-1 text-[10px] text-red-600" x-show="errors.stok_total" x-text="errors.stok_total"></p>
                         </div>
 
+                        <div x-show="mode === 'edit'">
+                            <label for="stok_rusak" class="block text-xs font-semibold text-[#1A2024] mb-1">Stok Rusak (unit)</label>
+                            <input type="number" id="stok_rusak" name="stok_rusak" x-model.number="form.stok_rusak"
+                                   min="0" step="1" required
+                                   class="w-full bg-[#F4EFEA]/60 border border-transparent rounded-xl px-4 py-2.5 text-xs text-[#1A2024] focus:ring-2 focus:ring-[#15AEEA]">
+                            <p class="mt-1 text-[10px] text-red-600" x-show="errors.stok_rusak" x-text="errors.stok_rusak"></p>
+                        </div>
+
                         <div class="md:col-span-2">
                             <label for="foto" class="block text-xs font-semibold text-[#1A2024] mb-1">Foto Alat <span class="text-gray-400 font-normal">(JPG/PNG/WEBP, maks. 2 MB)</span></label>
                             <div class="flex items-center gap-4">
@@ -250,8 +258,8 @@
 
                         <div class="sticky bottom-0 flex items-center justify-between gap-3 border-t border-gray-100 bg-white pt-4">
                         <p class="text-[10px] text-gray-400" x-show="mode === 'edit'">
-                            Stok tersedia saat ini:
-                            <span class="font-semibold text-[#1A2024]" x-text="(form.stok_tersedia ?? 0) + ' unit'"></span>
+                            Stok siap sewa setelah disimpan:
+                            <span class="font-semibold text-[#1A2024]" x-text="stokSiapSewa + ' unit'"></span>
                         </p>
                         <div class="flex items-center gap-2 ml-auto">
                             <button type="button" @click="tutupModal()"
