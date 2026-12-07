@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * - render penuh  -> GET /admin/pelanggan (view + partial tabel);
  * - interaksi JS  -> GET /admin/pelanggan/tabel (JSON berisi HTML tabel saja);
  * - tambah akun   -> POST /admin/pelanggan;
- * - edit akun     -> PUT /admin/pelanggan/{pelanggan};
+ * - edit akun     -> PUT /admin/pelanggan/{pelanggan} (termasuk status akun);
  * - hapus akun    -> DELETE /admin/pelanggan/{pelanggan} (ditolak jika ada riwayat);
  * - unduh data    -> GET /admin/pelanggan/ekspor (CSV sesuai filter aktif).
  *
@@ -126,13 +126,14 @@ class PelangganController extends Controller
     }
 
     /**
-     * Perbarui data profil pelanggan tanpa mengubah peran atau status akun.
+     * Perbarui profil dan status akun pelanggan tanpa mengubah perannya.
      */
     public function update(UpdatePelangganRequest $request, User $pelanggan): RedirectResponse
     {
         abort_unless($pelanggan->isCustomer(), 404);
 
         $pelanggan->update($request->validated());
+        $this->lupakanCache();
 
         return $this->kembaliKeDaftar($request)
             ->with('success', "Data pelanggan \"{$pelanggan->name}\" berhasil diperbarui.");
@@ -164,8 +165,7 @@ class PelangganController extends Controller
     }
 
     /**
-     * Pertahankan endpoint status untuk integrasi yang sudah ada; aksi ini tidak
-     * lagi ditampilkan di halaman data pelanggan.
+     * Pertahankan endpoint status tersendiri untuk integrasi yang sudah ada.
      */
     public function ubahStatus(Request $request, User $pelanggan): RedirectResponse|JsonResponse
     {
@@ -191,7 +191,6 @@ class PelangganController extends Controller
                 'id' => $pelanggan->id,
                 'baris' => view('admin.pelanggan._baris', [
                     'pelanggan' => $pelanggan,
-                    'filters' => $this->filter($request, true),
                 ])->render(),
                 'item' => $this->dataSatuPelanggan($pelanggan),
                 'ringkasan' => $this->ringkasan(),

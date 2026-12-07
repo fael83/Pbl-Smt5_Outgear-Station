@@ -738,10 +738,9 @@ Alpine.data('halamanPeralatan', (config = {}) => {
 /**
  * Komponen halaman admin "Data Pelanggan" (/admin/pelanggan).
  *
- * Polanya sama seperti halamanPeralatan: pencarian, filter status, dan
- * pagination hanya mengambil ulang kartu tabel lewat
- * GET /admin/pelanggan/tabel, sedangkan perubahan status akun dikirim lewat
- * PATCH dan server membalas HTML baris yang sudah diperbarui.
+ * Pencarian, filter status, dan pagination mengambil kartu tabel lewat
+ * GET /admin/pelanggan/tabel. Profil dan status akun diubah bersama melalui
+ * form Edit.
  */
 Alpine.data('halamanPelanggan', (config = {}) => {
     /**
@@ -798,7 +797,7 @@ Alpine.data('halamanPelanggan', (config = {}) => {
         bukaTambah() {
             this.formMode = 'create';
             this.formAction = config.createUrl;
-            this.nilaiForm = { id: null, name: '', email: '', no_telepon: '' };
+            this.nilaiForm = { id: null, name: '', email: '', no_telepon: '', status_akun: 'aktif' };
             this.modalTerbuka = true;
         },
 
@@ -810,6 +809,7 @@ Alpine.data('halamanPelanggan', (config = {}) => {
                 name: tombol.dataset.nama,
                 email: tombol.dataset.email,
                 no_telepon: tombol.dataset.noTelepon ?? '',
+                status_akun: tombol.dataset.statusAkun ?? 'aktif',
             };
             this.modalTerbuka = true;
         },
@@ -1141,10 +1141,29 @@ Alpine.data('halamanLaporan', (config = {}) => {
             this.muatTabel();
         },
 
+        formatTanggal(nilai) {
+            const cocok = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(nilai ?? ''));
+
+            return cocok ? `${cocok[3]}-${cocok[2]}-${cocok[1]}` : '';
+        },
+
+        pilihTanggal(kunci, nilai) {
+            if (nilai === '') {
+                return;
+            }
+
+            this.filter[kunci] = nilai;
+            this.ubahPeriode();
+        },
+
         /** Rentang tanggal berubah: tabel dan kartu ringkasan dihitung ulang. */
         ubahPeriode() {
             if (this.filter.dari === '' || this.filter.sampai === '') {
                 return;
+            }
+
+            if (this.filter.dari > this.filter.sampai) {
+                [this.filter.dari, this.filter.sampai] = [this.filter.sampai, this.filter.dari];
             }
 
             this.muatTabel(1, { ringkasan: true });

@@ -63,21 +63,10 @@
                     data-nama="{{ $pelanggan->name }}"
                     data-email="{{ $pelanggan->email }}"
                     data-no-telepon="{{ $pelanggan->no_telepon }}"
+                    data-status-akun="{{ $pelanggan->status_akun }}"
                     class="rounded-lg bg-[#15AEEA]/15 px-3 py-1.5 font-semibold text-[#15AEEA] transition hover:bg-[#15AEEA]/25">
                 Edit
             </button>
-            <form method="POST" action="{{ route('admin.pelanggan.destroy', $pelanggan) }}" class="inline"
-                  onsubmit="return confirm('Hapus akun pelanggan ini? Akun dengan riwayat transaksi tidak dapat dihapus.');">
-                @csrf
-                @method('DELETE')
-                <input type="hidden" name="search" value="{{ $filters['search'] }}">
-                <input type="hidden" name="status" value="{{ $filters['status'] }}">
-                <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
-                <button type="submit"
-                        class="rounded-lg bg-red-50 px-3 py-1.5 font-semibold text-red-600 transition hover:bg-red-100">
-                    Hapus
-                </button>
-            </form>
         </div>
     </td>
 </tr>

@@ -82,11 +82,11 @@
 
                     <!-- Kartu 3 -->
                     <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Total Denda Terekap</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Pendapatan Denda</span>
                         <div class="my-2">
                             <div class="text-3xl font-black text-amber-600">Rp <span class="font-heading" x-text="ringkasanData.denda">{{ $ringkasan['denda'] }}</span></div>
                         </div>
-                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Keterlambatan & Kerusakan</div>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Denda dilunasi pada periode ini</div>
                     </div>
 
                     <!-- Kartu 4 -->

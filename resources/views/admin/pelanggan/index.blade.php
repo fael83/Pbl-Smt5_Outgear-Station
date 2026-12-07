@@ -40,13 +40,14 @@
             items: {{ Js::from($dataPelanggan) }},
             filters: {{ Js::from($filterAwal) }},
             ringkasan: {{ Js::from($ringkasan) }},
-            modalTerbuka: {{ $errors->hasAny(['name', 'email', 'no_telepon', 'password']) ? 'true' : 'false' }},
+            modalTerbuka: {{ $errors->hasAny(['name', 'email', 'no_telepon', 'password', 'status_akun']) ? 'true' : 'false' }},
             formMode: {{ Js::from(old('form_mode', 'create')) }},
             oldValues: {{ Js::from([
                 'id' => old('pelanggan_id'),
                 'name' => old('name', ''),
                 'email' => old('email', ''),
                 'no_telepon' => old('no_telepon', ''),
+                'status_akun' => old('status_akun', 'aktif'),
             ]) }}
          })">
 
@@ -65,17 +66,6 @@
                 </button>
             </div>
         </div>
-
-        @if (session('success'))
-            <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700">
-                {{ session('success') }}
-            </div>
-        @endif
-        @if (session('error'))
-            <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
-                {{ session('error') }}
-            </div>
-        @endif
 
         <!-- Kartu Statistik (dihitung dari tabel users) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -192,6 +182,19 @@
                             <input id="no_telepon" name="no_telepon" type="tel" value="{{ old('no_telepon') }}" x-model="nilaiForm.no_telepon" maxlength="30" autocomplete="tel"
                                    class="w-full rounded-xl border border-gray-200 bg-[#F4EFEA]/60 px-4 py-2.5 text-xs text-[#1A2024] focus:ring-2 focus:ring-[#15AEEA]">
                             @error('no_telepon')
+                                <p class="mt-1 text-[10px] text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
+                        <div x-show="formMode === 'edit'" class="md:col-span-2">
+                            <label for="status_akun" class="mb-1 block text-xs font-semibold text-[#1A2024]">Status akun</label>
+                            <select id="status_akun" name="status_akun" x-model="nilaiForm.status_akun"
+                                    x-bind:disabled="formMode !== 'edit'" required
+                                    class="w-full rounded-xl border border-gray-200 bg-[#F4EFEA]/60 px-4 py-2.5 text-xs text-[#1A2024] focus:ring-2 focus:ring-[#15AEEA]">
+                                <option value="aktif">Aktif</option>
+                                <option value="nonaktif">Nonaktif</option>
+                            </select>
+                            @error('status_akun')
                                 <p class="mt-1 text-[10px] text-red-600">{{ $message }}</p>
                             @enderror
                         </div>

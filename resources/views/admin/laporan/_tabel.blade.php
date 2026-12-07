@@ -51,11 +51,35 @@
         <!-- Filter Rentang Tanggal & Search Filter -->
         <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-2">
-                <input type="date" x-model="filter.dari" @change="ubahPeriode()" value="{{ $filters['dari'] }}"
-                       class="bg-zinc-50 border border-zinc-200 text-xs rounded-xl px-3.5 py-2 font-medium text-zinc-700">
+                <div class="relative w-36">
+                    <input type="text" readonly tabindex="-1" aria-hidden="true"
+                           :value="formatTanggal(filter.dari)"
+                           value="{{ \Illuminate\Support\Carbon::parse($filters['dari'])->format('d-m-Y') }}"
+                           class="pointer-events-none w-full bg-zinc-50 border border-zinc-200 text-xs rounded-xl px-3.5 py-2 pr-9 font-medium text-zinc-700">
+                    <input type="date" :value="filter.dari" value="{{ $filters['dari'] }}"
+                           @change="pilihTanggal('dari', $event.target.value)"
+                           aria-label="Tanggal mulai" title="Pilih tanggal mulai (DD-MM-YYYY)"
+                           class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0">
+                    <svg aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+                        <path d="M16 2v4M8 2v4M3 10h18"></path>
+                    </svg>
+                </div>
                 <span class="text-xs text-zinc-400 font-bold">s/d</span>
-                <input type="date" x-model="filter.sampai" @change="ubahPeriode()" value="{{ $filters['sampai'] }}"
-                       class="bg-zinc-50 border border-zinc-200 text-xs rounded-xl px-3.5 py-2 font-medium text-zinc-700">
+                <div class="relative w-36">
+                    <input type="text" readonly tabindex="-1" aria-hidden="true"
+                           :value="formatTanggal(filter.sampai)"
+                           value="{{ \Illuminate\Support\Carbon::parse($filters['sampai'])->format('d-m-Y') }}"
+                           class="pointer-events-none w-full bg-zinc-50 border border-zinc-200 text-xs rounded-xl px-3.5 py-2 pr-9 font-medium text-zinc-700">
+                    <input type="date" :value="filter.sampai" value="{{ $filters['sampai'] }}"
+                           @change="pilihTanggal('sampai', $event.target.value)"
+                           aria-label="Tanggal selesai" title="Pilih tanggal selesai (DD-MM-YYYY)"
+                           class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0">
+                    <svg aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+                        <path d="M16 2v4M8 2v4M3 10h18"></path>
+                    </svg>
+                </div>
             </div>
 
             <div class="flex items-center gap-2 relative">
