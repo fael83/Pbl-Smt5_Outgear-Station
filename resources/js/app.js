@@ -1202,6 +1202,9 @@ Alpine.data('halamanPembayaran', (config = {}) => ({
     filterStatus: 'Semua',
     dpList: Array.isArray(config.dp) ? config.dp : [],
     pelunasanList: Array.isArray(config.pelunasan) ? config.pelunasan : [],
+    dpPage: 1,
+    pelunasanPage: 1,
+    perPage: 10,
 
     modalBayar: false,
     itemBayar: null,
@@ -1225,6 +1228,7 @@ Alpine.data('halamanPembayaran', (config = {}) => ({
             this.pelunasanList = data.pelunasan;
         }
 
+        this.resetHalaman();
         window.dispatchEvent(new CustomEvent('badge-verifikasi', { detail: this.dpMenunggu }));
     },
 
@@ -1373,6 +1377,17 @@ Alpine.data('halamanPembayaran', (config = {}) => ({
     resetFilter() {
         this.search = '';
         this.filterStatus = 'Semua';
+        this.resetHalaman();
+    },
+
+    resetHalaman() {
+        this.dpPage = 1;
+        this.pelunasanPage = 1;
+    },
+
+    ubahFilterStatus(status) {
+        this.filterStatus = status;
+        this.resetHalaman();
     },
 
     normalisasiPencarian(nilai) {
@@ -1422,6 +1437,36 @@ Alpine.data('halamanPembayaran', (config = {}) => ({
 
             return cocokStatus && cocokCari;
         });
+    },
+
+    buatPagination(items, halaman) {
+        const total = items.length;
+        const totalHalaman = Math.max(1, Math.ceil(total / this.perPage));
+        const halamanAktif = Math.min(halaman, totalHalaman);
+        const awal = (halamanAktif - 1) * this.perPage;
+        const awalNomor = Math.max(1, Math.min(halamanAktif - 2, totalHalaman - 4));
+        const akhirNomor = Math.min(totalHalaman, awalNomor + 4);
+
+        return {
+            items: items.slice(awal, awal + this.perPage),
+            total,
+            totalHalaman,
+            halamanAktif,
+            itemPertama: total > 0 ? awal + 1 : 0,
+            itemTerakhir: Math.min(awal + this.perPage, total),
+            nomorHalaman: Array.from(
+                { length: akhirNomor - awalNomor + 1 },
+                (_, index) => awalNomor + index,
+            ),
+        };
+    },
+
+    get dpPagination() {
+        return this.buatPagination(this.dpTersaring, this.dpPage);
+    },
+
+    get pelunasanPagination() {
+        return this.buatPagination(this.pelunasanTersaring, this.pelunasanPage);
     },
 
     get pelunasanTersaring() {
@@ -1489,6 +1534,7 @@ Alpine.data('halamanPembayaran', (config = {}) => ({
     pindahTab(nama) {
         this.tab = nama;
         this.filterStatus = 'Semua';
+        this.resetHalaman();
     },
 
     notifikasi(pesan, gagal = false) {
