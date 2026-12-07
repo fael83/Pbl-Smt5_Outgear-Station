@@ -64,8 +64,7 @@
             <div>
                 <h1 class="text-2xl font-black text-[#1A2024] tracking-tight">Data Peralatan</h1>
                 <p class="text-xs text-gray-500 mt-1 max-w-2xl">
-                    Manajemen katalog master alat outdoor, tarif sewa harian, nilai pengganti, dan status
-                    ketersediaan unit. Semua angka di halaman ini dibaca langsung dari database.
+                    Atur data peralatan, tarif sewa, stok, dan kondisi alat.
                 </p>
             </div>
             <div class="flex items-center gap-2">
@@ -84,7 +83,7 @@
                     <p class="text-3xl font-black font-heading text-emerald-600"
                        x-text="ringkasanData.unit_tersedia">{{ $ringkasan['unit_tersedia'] }}</p>
                 </div>
-                <div class="text-[11px] text-emerald-700 font-bold pt-2 border-t border-zinc-100"
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100"
                      x-text="rasio(ringkasanData.unit_tersedia, ringkasanData.total_unit) + '% siap'">
                     {{ $ringkasan['total_unit'] > 0 ? round($ringkasan['unit_tersedia'] / $ringkasan['total_unit'] * 100, 1) : 0 }}% siap
                 </div>
@@ -96,7 +95,7 @@
                     <p class="text-3xl font-black font-heading text-blue-700"
                        x-text="ringkasanData.unit_disewa">{{ $ringkasan['unit_disewa'] }}</p>
                 </div>
-                <div class="text-[11px] text-sky-700 font-bold pt-2 border-t border-zinc-100"
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100"
                      x-text="rasio(ringkasanData.unit_disewa, ringkasanData.total_unit) + '% aktif'">
                     {{ $ringkasan['total_unit'] > 0 ? round($ringkasan['unit_disewa'] / $ringkasan['total_unit'] * 100, 1) : 0 }}% aktif
                 </div>
@@ -108,7 +107,7 @@
                     <p class="text-3xl font-black font-heading text-rose-600"
                        x-text="ringkasanData.unit_rusak">{{ $ringkasan['unit_rusak'] }}</p>
                 </div>
-                <div class="text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
                     <span x-text="ringkasanData.alat_rusak">{{ $ringkasan['alat_rusak'] }}</span> jenis alat
                 </div>
             </div>
@@ -119,7 +118,7 @@
                     <p class="text-3xl font-black font-heading text-blue-700"
                        x-text="ringkasanData.total_unit">{{ $ringkasan['total_unit'] }}</p>
                 </div>
-                <div class="text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
                     <span x-text="ringkasanData.total_alat">{{ $ringkasan['total_alat'] }}</span> jenis alat
                 </div>
             </div>
@@ -127,7 +126,7 @@
 
         <!-- Tabel Data Peralatan (diperbarui lewat AJAX, tanpa reload halaman) -->
         <div class="relative">
-            <div x-ref="tabel" @click="tangkapKlik($event)" :class="memuat ? 'opacity-60' : ''" class="transition-opacity">
+            <div id="tabel-peralatan" x-ref="tabel" @click="tangkapKlik($event)" :class="memuat ? 'opacity-60' : ''" class="transition-opacity">
                 @include('admin.peralatan._tabel')
             </div>
         </div>

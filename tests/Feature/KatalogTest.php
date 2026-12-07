@@ -1,12 +1,56 @@
 <?php
 
+use App\Enums\Role;
 use App\Models\Alat;
 use App\Models\Kategori;
+use App\Models\User;
 
 it('allows guests to view the katalog', function () {
     $this->get('/katalog')
         ->assertOk()
-        ->assertViewIs('customer.katalog');
+        ->assertViewIs('customer.katalog')
+        ->assertDontSee('aria-label="Logout"', false)
+        ->assertSee('href="'.route('login').'"', false)
+        ->assertSee('aria-label="Login"', false);
+
+    $this->get(route('panduan'))
+        ->assertOk()
+        ->assertSee('href="'.route('login').'"', false)
+        ->assertSee('aria-label="Login"', false);
+
+    $this->get(route('booking.saya'))
+        ->assertRedirect(route('login'));
+});
+
+it('allows customers to log out from the katalog directly to login', function () {
+    $customer = User::create([
+        'name' => 'Pelanggan Katalog',
+        'email' => 'pelanggan-katalog@example.test',
+        'password' => 'password',
+        'role' => Role::Customer,
+        'status_akun' => 'aktif',
+    ]);
+
+    $this->actingAs($customer)
+        ->get('/katalog')
+        ->assertOk()
+        ->assertSee('action="'.route('logout').'"', false)
+        ->assertSee('aria-label="Logout"', false);
+
+    $this->get(route('booking.saya'))
+        ->assertOk()
+        ->assertSee('action="'.route('logout').'"', false)
+        ->assertSee('aria-label="Logout"', false);
+
+    $this->get(route('panduan'))
+        ->assertOk()
+        ->assertSee('action="'.route('logout').'"', false)
+        ->assertSee('aria-label="Logout"', false);
+
+    $this->post(route('logout'))
+        ->assertRedirect(route('login'));
+
+    $this->assertGuest();
 });
 
 it('shows Supabase photos and opens item details before checkout', function () {

@@ -29,7 +29,6 @@
             <header class="sticky top-0 bg-portal-bg/90 backdrop-blur-md px-8 py-3.5 z-30 border-b border-zinc-200/60 flex items-center justify-between">
                 <div></div>
                 <div class="flex items-center gap-3">
-                    @include('partials.tombol-muat-ulang')
                     @include('partials.profil-topbar')
                 </div>
             </header>
@@ -37,9 +36,9 @@
             <div class="p-8 space-y-6">
 
                 <div>
-                    <h2 class="text-2xl font-bold text-zinc-900 tracking-tight">Pembayaran</h2>
+                    <h2 class="text-2xl font-black text-[#1A2024] tracking-tight">Pembayaran</h2>
                     <p class="text-xs text-zinc-500 mt-1">
-                        Pantau DP dari customer dan catat pelunasan (sisa sewa + denda) saat barang dikembalikan. Semua pembayaran bisa lewat Midtrans atau tunai.
+                        Periksa pembayaran uang muka dan catat pelunasan setelah peralatan dikembalikan. Pembayaran dapat dilakukan melalui Midtrans atau tunai.
                     </p>
                 </div>
 
@@ -51,25 +50,25 @@
 
                 <!-- Kartu ringkasan -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm">
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">DP Menunggu</span>
                         <div class="text-3xl font-black font-heading text-amber-600 my-2" x-text="dpMenunggu"></div>
-                        <div class="text-[11px] text-amber-600 font-bold pt-2 border-t border-zinc-100">Perlu ditinjau</div>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Perlu ditinjau</div>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm">
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">DP Berhasil</span>
                         <div class="text-3xl font-black font-heading text-emerald-600 my-2" x-text="dpBerhasil"></div>
-                        <div class="text-[11px] text-emerald-600 font-bold pt-2 border-t border-zinc-100">Sudah masuk</div>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Sudah masuk</div>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm">
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Pelunasan Belum Dibayar</span>
                         <div class="text-3xl font-black font-heading text-rose-600 my-2" x-text="pelunasanPerluBayar"></div>
-                        <div class="text-[11px] text-rose-600 font-bold pt-2 border-t border-zinc-100">Barang sudah dikembalikan</div>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Barang sudah dikembalikan</div>
                     </div>
-                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm">
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
                         <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Total Tagihan Pelunasan</span>
                         <div class="text-2xl font-black font-heading text-zinc-900 my-2.5" x-text="formatRupiah(totalTagihan)"></div>
-                        <div class="text-[11px] text-zinc-500 font-bold pt-2 border-t border-zinc-100">Sisa sewa + denda</div>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Sisa sewa + denda</div>
                     </div>
                 </div>
 
@@ -99,7 +98,7 @@
                                 <input x-ref="pembayaranSearchInput"
                                        type="text"
                                        x-model="search"
-                                       placeholder="Cari kode / pelanggan..."
+                                       placeholder="Cari kode, pelanggan, metode, nominal..."
                                        class="bg-zinc-100 border border-zinc-300 text-xs rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-portal-orange w-48 sm:w-64">
                                 <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                             </div>
@@ -171,9 +170,9 @@
 
                     <!-- TAB PELUNASAN -->
                     <div x-show="tab === 'pelunasan'" class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
+                        <table class="w-full text-left text-xs text-gray-600">
                             <thead>
-                                <tr class="bg-zinc-50/80 text-zinc-400 font-bold border-b border-zinc-200 uppercase tracking-wider text-[10px]">
+                                <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-200 text-center">
                                     <th class="p-4">Pemesanan</th>
                                     <th class="p-4">Total Sewa</th>
                                     <th class="p-4">DP</th>
@@ -184,9 +183,9 @@
                                     <th class="p-4 text-center">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-zinc-100 font-medium text-zinc-700">
+                            <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
                                 <template x-for="item in pelunasanTersaring" :key="item.id">
-                                    <tr class="hover:bg-zinc-50/80 transition align-top">
+                                    <tr class="hover:bg-[#F4EFEA]/40 transition align-top">
                                         <td class="p-4">
                                             <div class="font-bold text-zinc-900" x-text="item.pelanggan_nama"></div>
                                             <div class="text-[11px] text-portal-orange font-mono font-semibold mt-0.5" x-text="item.kode_pemesanan"></div>
@@ -251,9 +250,9 @@
 
                     <!-- TAB DP -->
                     <div x-show="tab === 'dp'" class="overflow-x-auto">
-                        <table class="w-full text-left text-xs">
+                        <table class="w-full text-left text-xs text-gray-600">
                             <thead>
-                                <tr class="bg-zinc-50/80 text-zinc-400 font-bold border-b border-zinc-200 uppercase tracking-wider text-[10px]">
+                                <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-200 text-center">
                                     <th class="p-4">Pemesanan</th>
                                     <th class="p-4">Transaction ID</th>
                                     <th class="p-4">Metode</th>
@@ -263,15 +262,15 @@
                                     <th class="p-4 text-center">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-zinc-100 font-medium text-zinc-700">
+                            <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
                                 <template x-for="item in dpTersaring" :key="item.id">
-                                    <tr class="hover:bg-zinc-50/80 transition">
+                                    <tr class="hover:bg-[#F4EFEA]/40 transition">
                                         <td class="p-4">
                                             <div class="font-bold text-zinc-900" x-text="item.pelanggan_nama"></div>
                                             <div class="text-[11px] text-portal-orange font-mono font-semibold mt-0.5" x-text="item.kode_pemesanan"></div>
                                         </td>
                                         <td class="p-4"><span class="font-mono text-[11px] bg-zinc-100 px-2 py-1 rounded border border-zinc-200/60" x-text="item.transaction_id"></span></td>
-                                        <td class="p-4"><span class="px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 font-bold text-[10px] uppercase border border-purple-200" x-text="item.metode_label"></span></td>
+                                        <td class="p-4"><span class="px-2.5 py-1 rounded-md bg-purple-50 text-purple-700 font-bold text-[11px] border border-purple-200" x-text="item.metode_label"></span></td>
                                         <td class="p-4 font-bold text-zinc-900" x-text="formatRupiah(item.jumlah)"></td>
                                         <td class="p-4">
                                             <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold border"

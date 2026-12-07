@@ -23,9 +23,9 @@
             <!-- Header Atas: judul, status basecamp, aksi cepat, dan profil pengguna -->
             <header class="sticky top-0 bg-portal-bg/90 backdrop-blur-md px-8 py-3 z-40 border-b border-zinc-200/60 flex items-center justify-between gap-4">
                 <div>
-                    <h2 class="text-2xl font-bold text-zinc-900 tracking-tight">Dashboard Operasional</h2>
+                    <h2 class="text-2xl font-black text-[#1A2024] tracking-tight">Dashboard Operasional</h2>
                     <p class="text-xs text-zinc-500 mt-0.5">
-                        {{ \Carbon\Carbon::now()->locale('id')->translatedFormat('l, d F Y') }}
+                        Ringkasan aktivitas operasional · {{ \Carbon\Carbon::now()->locale('id')->translatedFormat('l, d F Y') }}
                     </p>
                 </div>
 

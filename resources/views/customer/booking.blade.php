@@ -27,10 +27,11 @@
         activeTab: 'semua',
         sedangBayar: null,
         konfirmasiBatal: null,
+        hasilPembayaran: null,
         pesan: '',
         async bayar(urlBayar, id, ganti = false) {
             if (this.sedangBayar) return;
-            this.sedangBayar = id; this.pesan = '';
+            this.sedangBayar = id; this.pesan = ''; this.hasilPembayaran = null;
             try {
                 const res = await fetch(urlBayar, {
                     method: 'POST',
@@ -45,12 +46,47 @@
                     return;
                 }
                 if (typeof window.snap === 'undefined') { this.pesan = 'Pop-up pembayaran Midtrans gagal dimuat. Muat ulang halaman.'; this.sedangBayar = null; return; }
-                const selesai = async () => {
-                    try { await fetch(data.url_sinkron, { method: 'POST', headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' } }); } catch (e) {}
-                    location.reload();
+                let hasilSudahDitangani = false;
+                const selesai = async (statusSnap) => {
+                    if (hasilSudahDitangani) return;
+                    hasilSudahDitangani = true;
+                    this.hasilPembayaran = { status: 'memeriksa' };
+                    const jumlahPercobaan = statusSnap === 'berhasil' ? 4 : 1;
+
+                    try {
+                        for (let percobaan = 1; percobaan <= jumlahPercobaan; percobaan++) {
+                            const hasilRes = await fetch(data.url_sinkron, {
+                                method: 'POST',
+                                headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
+                            });
+                            const hasilData = await hasilRes.json().catch(() => ({}));
+
+                            if (!hasilRes.ok || !hasilData.success) {
+                                throw new Error(hasilData.message || 'Status pembayaran tidak dapat diperiksa.');
+                            }
+
+                            if (hasilData.status_transaksi !== 'pending' || percobaan === jumlahPercobaan) {
+                                this.hasilPembayaran = { status: hasilData.status_transaksi };
+                                break;
+                            }
+
+                            await new Promise(resolve => setTimeout(resolve, 1000));
+                        }
+                    } catch (e) {
+                        console.error('Gagal memeriksa status pembayaran Midtrans:', e);
+                        this.hasilPembayaran = { status: 'error' };
+                    } finally {
+                        this.sedangBayar = null;
+                    }
                 };
-                window.snap.pay(data.snap_token, { onSuccess: selesai, onPending: selesai, onError: selesai, onClose: selesai });
+                window.snap.pay(data.snap_token, {
+                    onSuccess: () => selesai('berhasil'),
+                    onPending: () => selesai('menunggu'),
+                    onError: () => selesai('gagal'),
+                    onClose: () => selesai('ditutup')
+                });
             } catch (e) {
+                console.error('Gagal membuka pembayaran Midtrans:', e);
                 this.pesan = 'Tidak dapat terhubung ke server.';
                 this.sedangBayar = null;
             }
@@ -95,6 +131,40 @@
                     <span x-show="sedangBayar !== null" x-cloak>Memproses…</span>
                 </button>
             </div>
+        </div>
+    </div>
+
+    <div x-show="hasilPembayaran" x-cloak style="display: none;" class="fixed inset-0 z-[60] flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-labelledby="hasil-pembayaran-title">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+        <div class="relative w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-2xl">
+            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full text-3xl font-black"
+                 :class="{
+                    'bg-emerald-100 text-emerald-600': hasilPembayaran?.status === 'berhasil',
+                    'bg-amber-100 text-amber-600': hasilPembayaran?.status === 'pending' || hasilPembayaran?.status === 'memeriksa',
+                    'bg-red-100 text-red-600': hasilPembayaran?.status === 'gagal' || hasilPembayaran?.status === 'error'
+                 }"
+                 x-text="hasilPembayaran?.status === 'berhasil' ? '✓' : (hasilPembayaran?.status === 'pending' || hasilPembayaran?.status === 'memeriksa' ? '⏳' : '!')"></div>
+            <h3 id="hasil-pembayaran-title" class="mt-4 text-lg font-black text-gray-900"
+                x-text="hasilPembayaran?.status === 'berhasil'
+                    ? 'DP Berhasil Dibayar!'
+                    : (hasilPembayaran?.status === 'pending'
+                        ? 'Pembayaran Masih Menunggu'
+                        : (hasilPembayaran?.status === 'memeriksa'
+                            ? 'Memeriksa Pembayaran...'
+                            : (hasilPembayaran?.status === 'error' ? 'Status Pembayaran Belum Diketahui' : 'Pembayaran Tidak Berhasil')))"></h3>
+            <p class="mt-2 text-xs leading-relaxed text-gray-500"
+               x-text="hasilPembayaran?.status === 'berhasil'
+                    ? 'Pembayaran DP berhasil dan booking kamu sudah dikonfirmasi.'
+                    : (hasilPembayaran?.status === 'pending'
+                        ? 'Pembayaran belum terkonfirmasi. Cek kembali statusnya di halaman Booking Saya.'
+                        : (hasilPembayaran?.status === 'memeriksa'
+                            ? 'Pembayaran diterima. Kami sedang memastikan statusnya ke Midtrans.'
+                            : (hasilPembayaran?.status === 'error'
+                                ? 'Status pembayaran belum dapat diperiksa. Cek kembali halaman Booking Saya sebelum mencoba membayar lagi.'
+                                : 'Pembayaran gagal atau dibatalkan. Silakan coba lagi dari halaman Booking Saya.')))"></p>
+            <button type="button" @click="location.reload()" class="mt-5 w-full rounded-2xl bg-gray-900 py-3 text-xs font-bold text-white transition hover:bg-brand">
+                Kembali ke Booking Saya
+            </button>
         </div>
     </div>
 

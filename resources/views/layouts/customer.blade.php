@@ -242,16 +242,24 @@
 
                 async sinkronkanHasil() {
                     this.hasil.status = 'menunggu';
-                    this.showHasilModal = true;
                     try {
                         let res = await fetch(this.hasil.url_sinkron, {
                             method: 'POST',
                             headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
                         });
                         let d = await res.json();
+                        if (!res.ok || !d.success) {
+                            throw new Error(d.message || 'Status pembayaran tidak dapat disinkronkan.');
+                        }
+
                         if (d.status_transaksi === 'berhasil') this.hasil.status = 'lunas';
                         else if (d.status_transaksi === 'gagal') this.hasil.status = 'gagal';
-                    } catch (e) {}
+                    } catch (e) {
+                        console.error('Gagal memeriksa status pembayaran Midtrans:', e);
+                        this.hasil.status = 'error';
+                    }
+
+                    this.showHasilModal = true;
                 }
             };
         }
@@ -315,10 +323,36 @@
                    title="Profil Saya ({{ auth()->user()->name }})">
                     {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 2)) }}
                 </a>
+                @if (request()->routeIs('katalog', 'booking.saya', 'panduan'))
+                    <form method="POST" action="{{ route('logout') }}" class="shrink-0">
+                        @csrf
+                        <button type="submit"
+                                class="flex h-11 items-center justify-center gap-2 rounded-2xl border border-rose-400/40 bg-rose-500/10 px-3 text-rose-200 transition-colors hover:border-rose-300/60 hover:bg-rose-500/20 hover:text-white sm:px-4"
+                                title="Logout"
+                                aria-label="Logout">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6A2.25 2.25 0 0 0 5.25 5.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M18 15l3-3m0 0-3-3m3 3H9" />
+                            </svg>
+                            <span class="hidden text-xs font-bold sm:inline">Logout</span>
+                        </button>
+                    </form>
+                @endif
             @else
-                <a href="{{ route('login') }}"
-                   class="w-11 h-11 rounded-2xl bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700 hover:scale-105 flex items-center justify-center text-sm transition-all duration-200 border border-gray-700/60 shadow-sm"
-                   title="Masuk ke Akun">👤</a>
+                @if (request()->routeIs('katalog', 'panduan'))
+                    <a href="{{ route('login') }}"
+                       class="flex h-11 items-center justify-center gap-2 rounded-2xl border border-gray-600 bg-gray-800 px-3 text-gray-200 transition-colors hover:border-brand/60 hover:bg-gray-700 hover:text-white sm:px-4"
+                       title="Login"
+                       aria-label="Login">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6A2.25 2.25 0 0 0 5.25 5.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M18 15l3-3m0 0-3-3m3 3H9" />
+                        </svg>
+                        <span class="hidden text-xs font-bold sm:inline">Login</span>
+                    </a>
+                @else
+                    <a href="{{ route('login') }}"
+                       class="w-11 h-11 rounded-2xl bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700 hover:scale-105 flex items-center justify-center text-sm transition-all duration-200 border border-gray-700/60 shadow-sm"
+                       title="Masuk ke Akun">👤</a>
+                @endif
             @endauth
         </div>
     </nav>
@@ -494,13 +528,19 @@
                      }"
                      x-text="hasil?.status === 'lunas' ? '✓' : (hasil?.status === 'menunggu' ? '⏳' : '!')"></div>
                 <h3 class="text-xl font-black text-gray-900"
-                    x-text="hasil?.status === 'lunas' ? 'DP Berhasil Dibayar!' : (hasil?.status === 'menunggu' ? 'Menunggu Pembayaran DP' : 'Pembayaran Tidak Berhasil')"></h3>
+                    x-text="hasil?.status === 'lunas'
+                        ? 'DP Berhasil Dibayar!'
+                        : (hasil?.status === 'menunggu'
+                            ? 'Menunggu Pembayaran DP'
+                            : (hasil?.status === 'error' ? 'Status Pembayaran Belum Diketahui' : 'Pembayaran Tidak Berhasil'))"></h3>
                 <p class="text-xs text-gray-500"
                    x-text="hasil?.status === 'lunas'
                         ? 'Terima kasih! Booking kamu sudah masuk ke admin dan berstatus Dikonfirmasi. Sisa pembayaran dilunasi saat pengambilan alat.'
                         : (hasil?.status === 'menunggu'
                             ? 'Booking tersimpan. Selesaikan pembayaran DP dari halaman Booking Saya sebelum batas waktu, kalau tidak booking dibatalkan otomatis dan stok dikembalikan.'
-                            : 'Pembayaran gagal atau dibatalkan, booking dibatalkan dan stok dikembalikan. Silakan checkout ulang.')"></p>
+                            : (hasil?.status === 'error'
+                                ? 'Status pembayaran belum dapat diperiksa. Cek halaman Booking Saya sebelum mencoba membayar lagi.'
+                                : 'Pembayaran gagal atau dibatalkan, booking dibatalkan dan stok dikembalikan. Silakan checkout ulang.'))"></p>
             </div>
 
             <div class="my-5 p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-2.5 text-xs">
