@@ -11,6 +11,6 @@ class BerandaController extends Controller
 {
     public function __invoke(): View
     {
-        return view('welcome');
+        return view('login');
     }
 }

@@ -8,7 +8,7 @@
         <div>
             <h1 class="text-2xl font-black text-[#1A2024] tracking-tight">Dashboard Operasional Gudang</h1>
             <p class="text-xs text-zinc-500 mt-0.5">
-                {{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }} · data pukul {{ date('H:i') }}
+                {{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}
             </p>
         </div>
         <div class="flex items-center gap-3">
