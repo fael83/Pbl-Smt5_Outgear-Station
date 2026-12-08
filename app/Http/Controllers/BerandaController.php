@@ -2,15 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\View\View;
+use Illuminate\Http\RedirectResponse;
 
-/**
- * Halaman depan (landing page) OutGear Station.
- */
 class BerandaController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(): RedirectResponse
     {
-        return view('login');
+        return redirect()->route('login');
     }
 }
