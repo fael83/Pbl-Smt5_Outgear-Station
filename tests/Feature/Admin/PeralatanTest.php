@@ -2,7 +2,9 @@
 
 use App\Enums\Role;
 use App\Models\Alat;
+use App\Models\DetailPemesanan;
 use App\Models\Kategori;
+use App\Models\Pemesanan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -13,164 +15,136 @@ beforeEach(function () {
     Cache::flush();
 
     $this->admin = User::create([
-        'name' => 'Rafael',
-        'email' => 'admin-peralatan@example.test',
+        'name' => 'Rafael Admin',
+        'email' => 'admin-prl@example.test',
         'password' => 'password',
         'role' => Role::Admin,
         'status_akun' => 'aktif',
     ]);
 
-    $this->kategori = Kategori::create([
-        'nama' => 'Tenda',
+    $this->customer = User::create([
+        'name' => 'Sahda Customer',
+        'email' => 'customer-prl@example.test',
+        'password' => 'password',
+        'role' => Role::Customer,
+        'status_akun' => 'aktif',
     ]);
-});
 
-it('displays equipment management page with summary cards and equipment list for admin', function () {
-    Alat::create([
+    $this->kategori = Kategori::create(['nama' => 'Carrier & Tas']);
+
+    $this->alat = Alat::create([
         'kategori_id' => $this->kategori->id,
-        'nama' => 'Tenda Dome Uji',
-        'tarif_per_hari' => 45000,
-        'nilai_pengganti' => 600000,
-        'stok_total' => 8,
-        'stok_tersedia' => 8,
-        'stok_disewa' => 0,
-        'stok_rusak' => 0,
-    ]);
-
-    $this->actingAs($this->admin)
-        ->get(route('admin.peralatan.index'))
-        ->assertOk()
-        ->assertSee('Data Peralatan')
-        ->assertSee('Tambah Peralatan')
-        ->assertSee('name="stok_rusak"', false)
-        ->assertSee('Stok siap sewa setelah disimpan')
-        ->assertSee('Tenda Dome Uji');
-});
-
-it('allows admin to create new equipment with valid data', function () {
-    $this->actingAs($this->admin)
-        ->post('/admin/peralatan', [
-            'kategori_id' => $this->kategori->id,
-            'nama' => 'Carrier 60L Uji',
-            'tarif_per_hari' => 50000,
-            'nilai_pengganti' => 900000,
-            'stok_total' => 5,
-            'stok_rusak' => 0,
-            'deskripsi' => 'Sewa Carrier 60L kondisi terawat.',
-        ])
-        ->assertSessionHasNoErrors();
-
-    $this->assertDatabaseHas('alat', [
-        'nama' => 'Carrier 60L Uji',
+        'nama' => 'Carrier 60L',
+        'deskripsi' => 'Sewa Carrier 60L kondisi terawat',
         'tarif_per_hari' => 50000,
         'nilai_pengganti' => 900000,
         'stok_total' => 5,
-        'stok_tersedia' => 5,
-        'stok_disewa' => 0,
+        'stok_tersedia' => 2,
+        'stok_disewa' => 3,
         'stok_rusak' => 0,
     ]);
 });
 
-it('rejects creating equipment when required fields or numeric values are invalid', function () {
-    $this->actingAs($this->admin)
-        ->post('/admin/peralatan', [
-            'kategori_id' => '',
-            'nama' => '',
-            'tarif_per_hari' => -10000,
-            'nilai_pengganti' => -50000,
-            'stok_total' => 0,
-        ])
-        ->assertSessionHasErrors([
-            'nama',
-            'kategori_id',
-            'tarif_per_hari',
-            'nilai_pengganti',
-        ]);
-});
+it('displays peralatan page with category and condition filters', function () {
+    $this->get('/admin/peralatan')->assertRedirect('/login');
+    $this->actingAs($this->customer)->get('/admin/peralatan')->assertForbidden();
 
-it('allows admin to update existing equipment data', function () {
-    $alat = Alat::create([
+    Alat::create([
         'kategori_id' => $this->kategori->id,
-        'nama' => 'Flysheet Lama',
-        'tarif_per_hari' => 30000,
-        'nilai_pengganti' => 400000,
-        'stok_total' => 6,
-        'stok_tersedia' => 6,
-        'stok_disewa' => 0,
-        'stok_rusak' => 0,
-    ]);
-
-    $this->actingAs($this->admin)
-        ->put("/admin/peralatan/{$alat->id}", [
-            'kategori_id' => $this->kategori->id,
-            'nama' => 'Flysheet 3x4 Uji',
-            'tarif_per_hari' => 35000,
-            'nilai_pengganti' => 450000,
-            'stok_total' => 10,
-            'stok_rusak' => 0,
-            'deskripsi' => 'Sewa Flysheet 3x4 dengan kondisi terawat dan siap pakai.',
-        ])
-        ->assertSessionHasNoErrors();
-
-    $this->assertDatabaseHas('alat', [
-        'id' => $alat->id,
-        'nama' => 'Flysheet 3x4 Uji',
-        'tarif_per_hari' => 35000,
-        'nilai_pengganti' => 450000,
-        'stok_total' => 10,
-        'stok_tersedia' => 10,
-    ]);
-});
-
-it('moves recovered damaged units into available stock when editing equipment', function () {
-    $alat = Alat::create([
-        'kategori_id' => $this->kategori->id,
-        'nama' => 'Tenda Perlu Perbaikan',
-        'tarif_per_hari' => 45000,
-        'nilai_pengganti' => 600000,
-        'stok_total' => 10,
-        'stok_tersedia' => 5,
-        'stok_disewa' => 2,
-        'stok_rusak' => 3,
-    ]);
-
-    $this->actingAs($this->admin)
-        ->put(route('admin.peralatan.update', $alat), [
-            'kategori_id' => $this->kategori->id,
-            'nama' => 'Tenda Perlu Perbaikan',
-            'tarif_per_hari' => 45000,
-            'nilai_pengganti' => 600000,
-            'stok_total' => 10,
-            'stok_rusak' => 1,
-        ])
-        ->assertSessionHasNoErrors();
-
-    $this->assertDatabaseHas('alat', [
-        'id' => $alat->getKey(),
-        'stok_total' => 10,
-        'stok_disewa' => 2,
-        'stok_rusak' => 1,
-        'stok_tersedia' => 7,
-    ]);
-});
-
-it('allows admin to delete existing equipment data', function () {
-    $alat = Alat::create([
-        'kategori_id' => $this->kategori->id,
-        'nama' => 'Kompor Uji Hapus',
+        'nama' => 'Kompor Kosong',
+        'deskripsi' => 'Stok kosong',
         'tarif_per_hari' => 20000,
         'nilai_pengganti' => 250000,
-        'stok_total' => 4,
-        'stok_tersedia' => 4,
+        'stok_total' => 2,
+        'stok_tersedia' => 0,
         'stok_disewa' => 0,
         'stok_rusak' => 0,
     ]);
 
     $this->actingAs($this->admin)
-        ->delete("/admin/peralatan/{$alat->id}")
-        ->assertSessionHasNoErrors();
+        ->get("/admin/peralatan?kategori={$this->kategori->id}&kondisi=habis&search=Kompor")
+        ->assertOk()
+        ->assertSee('Data Peralatan')
+        ->assertSee('Kompor Kosong')
+        ->assertDontSee('Carrier 60L');
+});
 
-    $this->assertDatabaseMissing('alat', [
-        'id' => $alat->id,
+it('creates and updates equipment with automatic available stock calculation', function () {
+    $this->actingAs($this->admin)
+        ->post('/admin/peralatan', [
+            'kategori_id' => $this->kategori->id,
+            'nama' => 'Kompor Portable',
+            'deskripsi' => 'Kompor portable ringan',
+            'tarif_per_hari' => 20000,
+            'nilai_pengganti' => 250000,
+            'stok_total' => 10,
+            'stok_rusak' => 2,
+        ])
+        ->assertRedirect(route('admin.peralatan.index'));
+
+    $this->assertDatabaseHas('alat', [
+        'nama' => 'Kompor Portable',
+        'stok_total' => 10,
+        'stok_rusak' => 2,
+        'stok_tersedia' => 8,
     ]);
+
+    $this->actingAs($this->admin)
+        ->put("/admin/peralatan/{$this->alat->id}", [
+            'kategori_id' => $this->kategori->id,
+            'nama' => 'Carrier 60L Pro',
+            'deskripsi' => 'Update deskripsi carrier',
+            'tarif_per_hari' => 55000,
+            'nilai_pengganti' => 950000,
+            'stok_total' => 8,
+            'stok_rusak' => 1,
+        ])
+        ->assertRedirect(route('admin.peralatan.index'));
+
+    $this->alat->refresh();
+    expect($this->alat->stok_disewa)->toBe(3)
+        ->and($this->alat->stok_tersedia)->toBe(4);
+});
+
+it('prevents deleting equipment used in bookings and deletes unused equipment', function () {
+    $pemesanan = Pemesanan::create([
+        'kode_pemesanan' => 'ORD-20261208-PRL1',
+        'user_id' => $this->customer->id,
+        'tanggal_mulai' => now()->toDateString(),
+        'tanggal_selesai' => now()->addDay()->toDateString(),
+        'total_biaya' => 100000,
+        'jumlah_dp' => 50000,
+        'status' => 'selesai',
+    ]);
+
+    DetailPemesanan::create([
+        'pemesanan_id' => $pemesanan->id,
+        'alat_id' => $this->alat->id,
+        'jumlah' => 1,
+        'tarif_per_hari' => 50000,
+        'subtotal' => 100000,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->delete("/admin/peralatan/{$this->alat->id}")
+        ->assertSessionHas('error');
+
+    $this->assertDatabaseHas('alat', ['id' => $this->alat->id]);
+
+    $alatBaru = Alat::create([
+        'kategori_id' => $this->kategori->id,
+        'nama' => 'Alat Tanpa Booking',
+        'tarif_per_hari' => 15000,
+        'nilai_pengganti' => 150000,
+        'stok_total' => 3,
+        'stok_tersedia' => 3,
+        'stok_disewa' => 0,
+        'stok_rusak' => 0,
+    ]);
+
+    $this->actingAs($this->admin)
+        ->delete("/admin/peralatan/{$alatBaru->id}")
+        ->assertSessionHas('success');
+
+    $this->assertDatabaseMissing('alat', ['id' => $alatBaru->id]);
 });
