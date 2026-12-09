@@ -192,7 +192,7 @@ it('displays damaged and lost items on kerusakan page after return', function ()
         ],
     ])->assertStatus(200);
 
-    $response = $this->actingAs($petugas)->get('/petugas/kerusakan');
+    $response = $this->actingAs($petugas)->get('/petugas/kerusakan?status=selesai');
     $response->assertStatus(200);
     $response->assertSee('Tenda Gunung 2P');
 });
