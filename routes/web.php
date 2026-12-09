@@ -176,54 +176,6 @@ Route::middleware(['auth', 'role:admin,owner'])
     });
 
 
-// /OWNERRR
-
-Route::middleware('role:owner')
-    ->prefix('owner')
-    ->name('owner.')
-    ->group(function () {
-
-        // Dashboard Owner
-        Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('dashboard');
-
-        // Laporan Penyewaan
-        Route::get('/laporan', [OwnerLaporanController::class, 'index'])->name('laporan.index');
-        Route::get('/laporan/export', [OwnerLaporanController::class, 'exportPdf'])->name('laporan.export');
-        Route::get('/laporan/export-csv', [OwnerLaporanController::class, 'exportCsv'])->name('laporan.export-csv');
-        Route::get('/laporan/denda', [OwnerLaporanController::class, 'rekapDenda'])->name('laporan.denda');
-
-        // Kelola Harga Sewa / Tarif Alat
-        Route::get('/harga-sewa', [HargaController::class, 'hargaSewa'])->name('harga-sewa.index');
-        Route::put('/harga-sewa/{id}', [HargaController::class, 'updateHargaSewa'])->name('harga-sewa.update');
-
-        // Kelola Aturan Denda
-        Route::get('/aturan-denda', [DendaController::class, 'aturanDenda'])->name('aturan-denda.index');
-        Route::put('/aturan-denda/{id}', [DendaController::class, 'updateAturanDenda'])->name('aturan-denda.update');
-
-        // Kelola Staff
-        Route::get('/kelola-staff', [StaffController::class, 'kelolaStaff'])->name('kelola-staff.index');
-        Route::get('/kelola-staff/tambah', [StaffController::class, 'createStaff'])->name('kelola-staff.create');
-        Route::post('/kelola-staff', [StaffController::class, 'storeStaff'])->name('kelola-staff.store');
-        Route::get('/kelola-staff/{id}/edit', [StaffController::class, 'editStaff'])->name('kelola-staff.edit');
-        Route::put('/kelola-staff/{id}', [StaffController::class, 'updateStaff'])->name('kelola-staff.update');
-        Route::delete('/kelola-staff/{id}', [StaffController::class, 'destroyStaff'])->name('kelola-staff.destroy');
-
-        //profile
-        Route::get('/profil', [OwnerProfileController::class, 'index'])->name('profil.index');
-    });
-
-/*
-|--------------------------------------------------------------------------
-| Panel Petugas Gudang
-|--------------------------------------------------------------------------
-*/
-
-Route::middleware('role:petugas')
-    ->prefix('petugas')
-    ->name('petugas.')
-    ->group(function () {
-    });
-
 /*
 |--------------------------------------------------------------------------
 | Panel Owner
@@ -234,15 +186,18 @@ Route::middleware(['auth', 'role:owner'])
     ->name('owner.')
     ->group(function () {
 
+        // Dashboard Owner
         Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('dashboard');
 
+        // Kelola Harga Sewa / Tarif Alat
         Route::get('/harga-sewa', [OwnerHargaController::class, 'hargaSewa'])->name('harga-sewa.index');
         Route::put('/harga-sewa/{id}', [OwnerHargaController::class, 'updateHargaSewa'])->name('harga-sewa.update');
 
-
+        // Kelola Aturan Denda
         Route::get('/aturan-denda', [OwnerDendaController::class, 'aturanDenda'])->name('aturan-denda.index');
         Route::put('/aturan-denda/{id}', [OwnerDendaController::class, 'updateAturanDenda'])->name('aturan-denda.update');
 
+        // Kelola Staff
         Route::get('/kelola-staff', [OwnerStaffController::class, 'kelolaStaff'])->name('kelola-staff.index');
         Route::get('/kelola-staff/tambah', [OwnerStaffController::class, 'createStaff'])->name('kelola-staff.create');
         Route::post('/kelola-staff', [OwnerStaffController::class, 'storeStaff'])->name('kelola-staff.store');
@@ -250,16 +205,19 @@ Route::middleware(['auth', 'role:owner'])
         Route::put('/kelola-staff/{id}', [OwnerStaffController::class, 'updateStaff'])->name('kelola-staff.update');
         Route::delete('/kelola-staff/{id}', [OwnerStaffController::class, 'destroyStaff'])->name('kelola-staff.destroy');
 
+        // Laporan Penyewaan, Tren Pendapatan & Rekap Denda
         Route::get('/laporan', [OwnerLaporanController::class, 'index'])->name('laporan.index');
-
-        Route::get('/laporan/ekspor-csv', [OwnerLaporanController::class, 'exportCsv'])->name('laporan.export-csv');
-        Route::get('/laporan/ekspor-pdf', [OwnerLaporanController::class, 'exportPdf'])->name('laporan.export');
-
+        Route::get('/laporan/pendapatan', [OwnerLaporanController::class, 'trenPendapatan'])->name('laporan.pendapatan');
+        Route::get('/laporan/ekspor-csv', [OwnerLaporanController::class, 'exportCsv'])->name('laporan.ekspor-csv');
+        Route::get('/laporan/ekspor-pdf', [OwnerLaporanController::class, 'exportPdf'])->name('laporan.ekspor-pdf');
         Route::get('/laporan/export', [OwnerLaporanController::class, 'exportPdf'])->name('laporan.export');
         Route::get('/laporan/export-csv', [OwnerLaporanController::class, 'exportCsv'])->name('laporan.export-csv');
         Route::get('/laporan/denda', [OwnerLaporanController::class, 'rekapDenda'])->name('laporan.denda');
 
+        // Profil & Ubah Kata Sandi Owner
         Route::get('/profil', [OwnerProfileController::class, 'index'])->name('profil.index');
+        Route::put('/profil', [OwnerProfileController::class, 'update'])->name('profil.update');
+        Route::put('/profil/sandi', [OwnerProfileController::class, 'updatePassword'])->name('profil.sandi');
     });
 
 /*
@@ -275,7 +233,6 @@ Route::middleware(['auth', 'role:petugas,owner'])
         Route::get('/profile', [PetugasDashboardController::class, 'profile'])->name('profile');
         Route::put('/profile', [PetugasDashboardController::class, 'updateProfile'])->name('profile.update');
 
-
         Route::get('/persiapan', [PersiapanController::class, 'index'])->name('persiapan');
         Route::get('/persiapan/tabel', [PersiapanController::class, 'tabel'])->name('persiapan.tabel');
         Route::post('/persiapan', [PersiapanController::class, 'store'])->name('persiapan.store');
@@ -288,41 +245,8 @@ Route::middleware(['auth', 'role:petugas,owner'])
         Route::post('/pengembalian', [PengembalianController::class, 'store'])->name('pengembalian.store');
         Route::post('/pengembalian/{id}/checklist', [PengembalianController::class, 'updateChecklist'])->name('pengembalian.checklist');
         Route::delete('/pengembalian/{id}', [PengembalianController::class, 'destroy'])->name('pengembalian.destroy');
-        
+
         Route::get('/kerusakan', [KerusakanController::class, 'index'])->name('kerusakan');
     });
 
-
-/*
-|--------------------------------------------------------------------------
-| Panel Petugas Operasional
-|--------------------------------------------------------------------------
-*/
-Route::middleware(['auth', 'role:petugas,owner'])
-    ->prefix('petugas')
-    ->name('petugas.')
-    ->group(function () {
-        Route::get('/dashboard', [PetugasDashboardController::class, 'index'])->name('dashboard');
-        Route::get('/profile', [PetugasDashboardController::class, 'profile'])->name('profile');
-        Route::put('/profile', [PetugasDashboardController::class, 'updateProfile'])->name('profile.update');
-
-        Route::get('/persiapan', [PersiapanController::class, 'index'])->name('persiapan');
-        Route::get('/persiapan/tabel', [PersiapanController::class, 'tabel'])->name('persiapan.tabel');
-        Route::post('/persiapan', [PersiapanController::class, 'store'])->name('persiapan.store');
-        Route::put('/persiapan/{id}', [PersiapanController::class, 'update'])->name('persiapan.update');
-        Route::delete('/persiapan/{id}', [PersiapanController::class, 'destroy'])->name('persiapan.destroy');
-
-        Route::get('/pengembalian', [PengembalianController::class, 'index'])->name('pengembalian');
-        Route::post('/pengembalian', [PengembalianController::class, 'store'])->name('pengembalian.store');
-        Route::post('/pengembalian/{id}/checklist', [PengembalianController::class, 'updateChecklist'])->name('pengembalian.checklist');
-        Route::delete('/pengembalian/{id}', [PengembalianController::class, 'destroy'])->name('pengembalian.destroy');
-        Route::get('/kerusakan', [KerusakanController::class, 'index'])->name('kerusakan');
-        Route::get('/profile', [PetugasDashboardController::class, 'profile'])->name('profile');
-        Route::put('/profile', [PetugasDashboardController::class, 'updateProfile'])->name('profile.update');
-    });
-
-require __DIR__.'/auth.php';
-
-// Autentikasi bawaan Laravel
-require __DIR__.'/auth.php';
-
+    require __DIR__.'/auth.php';
