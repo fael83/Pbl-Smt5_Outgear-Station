@@ -4,8 +4,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('displays landing page for guests', function () {
+it('redirects guests to login from landing page', function () {
     $this->get('/')
-        ->assertOk()
-        ->assertViewIs('welcome');
+        ->assertRedirect(route('login'));
 });
