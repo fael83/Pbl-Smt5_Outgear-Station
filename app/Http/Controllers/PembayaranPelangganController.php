@@ -84,7 +84,7 @@ class PembayaranPelangganController extends Controller
         return response()->json([
             'success' => true,
             'snap_token' => $pembayaran->midtrans,
-            'url_sinkron' => route('pembayaran.sinkron', $pembayaran),
+            'url_sinkron' => route('pembayaran.sinkron', $pembayaran, false),
         ]);
     }
 
