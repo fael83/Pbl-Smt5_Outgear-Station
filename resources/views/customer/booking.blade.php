@@ -242,20 +242,20 @@
                             ⏳ Bayar DP sebelum <strong>{{ $batas->translatedFormat('d M, H:i') }}</strong>, kalau lewat booking dibatalkan otomatis.
                         </p>
                         <div class="flex flex-wrap items-center gap-2 shrink-0">
-                            <button @click="konfirmasiBatal = { url: '{{ route('pemesanan.batalkan', $booking) }}', kode: '{{ $booking->kode_pemesanan }}' }"
+                            <button @click="konfirmasiBatal = { url: '{{ route('pemesanan.batalkan', $booking, false) }}', kode: '{{ $booking->kode_pemesanan }}' }"
                                     :disabled="sedangBayar !== null"
                                     class="px-4 py-2.5 border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-60 rounded-xl text-xs font-bold transition">
                                 Batalkan Pesanan
                             </button>
                             @if ($dp)
                                 @if (filled($dp->metode_pembayaran))
-                                    <button @click="bayar('{{ route('pembayaran.bayar', $dp) }}', {{ $dp->id }}, true)"
+                                    <button @click="bayar('{{ route('pembayaran.bayar', $dp, false) }}', {{ $dp->id }}, true)"
                                             :disabled="sedangBayar !== null"
                                             class="px-4 py-2.5 border border-gray-200 hover:bg-gray-50 disabled:opacity-60 text-gray-700 rounded-xl text-xs font-bold transition">
                                         Ganti Metode Pembayaran
                                     </button>
                                 @endif
-                                <button @click="bayar('{{ route('pembayaran.bayar', $dp) }}', {{ $dp->id }})"
+                                <button @click="bayar('{{ route('pembayaran.bayar', $dp, false) }}', {{ $dp->id }})"
                                         :disabled="sedangBayar !== null"
                                         class="px-5 py-2.5 bg-brand hover:bg-brand-hover disabled:opacity-60 text-white rounded-xl text-xs font-bold transition shadow-sm">
                                     <span x-show="sedangBayar !== {{ $dp->id }}">{{ filled($dp->metode_pembayaran) ? 'Lanjutkan Pembayaran' : 'Bayar DP Sekarang' }}</span>
