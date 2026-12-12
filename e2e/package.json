@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "playwright test",
+    "test:admin": "playwright test tests/admin-kelola.spec.js --workers=1"
   },
   "keywords": [],
   "author": "",

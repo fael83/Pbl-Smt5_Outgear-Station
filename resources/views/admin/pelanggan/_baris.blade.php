@@ -67,6 +67,20 @@
                     class="rounded-lg bg-[#15AEEA]/15 px-3 py-1.5 font-semibold text-[#15AEEA] transition hover:bg-[#15AEEA]/25">
                 Edit
             </button>
+            <form method="POST" action="{{ route('admin.pelanggan.destroy', $pelanggan) }}" class="inline"
+                  onsubmit="return confirm(this.dataset.pesan)"
+                  data-pesan="Hapus pelanggan &quot;{{ $pelanggan->name }}&quot;? Tindakan ini tidak bisa dibatalkan.">
+                @csrf
+                @method('DELETE')
+                <input type="hidden" name="search" value="{{ $filters['search'] }}">
+                <input type="hidden" name="status" value="{{ $filters['status'] }}">
+                <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
+                <button type="submit"
+                        aria-label="Hapus pelanggan {{ $pelanggan->name }}"
+                        class="rounded-lg bg-red-50 px-3 py-1.5 font-semibold text-red-600 transition hover:bg-red-100">
+                    Hapus
+                </button>
+            </form>
         </div>
     </td>
 </tr>
