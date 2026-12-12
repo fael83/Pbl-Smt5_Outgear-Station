@@ -217,7 +217,7 @@ Route::middleware(['auth', 'role:owner'])
         // Profil & Ubah Kata Sandi Owner
         Route::get('/profil', [OwnerProfileController::class, 'index'])->name('profil.index');
         Route::put('/profil', [OwnerProfileController::class, 'update'])->name('profil.update');
-        Route::put('/profil/sandi', [OwnerProfileController::class, 'updatePassword'])->name('profil.sandi');
+        Route::put('/profil/password', [OwnerProfileController::class, 'updatePassword'])->name('profil.password');
     });
 
 /*
