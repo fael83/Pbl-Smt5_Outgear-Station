@@ -29,3 +29,11 @@ Thumbs.db
 /.agents
 skills-lock.json
 /.claude/
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
