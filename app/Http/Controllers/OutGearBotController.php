@@ -20,11 +20,8 @@ class OutGearBotController extends Controller
             return response()->json(['status' => 'ignored'], 200);
         }
 
-        // Gunakan APP_URL dari .env atau fallback ke domain aktif
-        $baseUrl = rtrim(config('app.url', 'https://www.rebannhhjj.my.id'), '/');
-        if (str_contains($baseUrl, 'localhost') || str_contains($baseUrl, '127.0.0.1')) {
-            $baseUrl = 'https://www.rebannhhjj.my.id';
-        }
+        // Gunakan OUTGEAR_WEB_URL dari .env atau fallback ke domain aktif
+        $baseUrl = rtrim((string) env('OUTGEAR_WEB_URL', 'https://www.rebannhhjj.my.id'), '/');
 
         $reply = $this->generateReply($message, $baseUrl);
 
