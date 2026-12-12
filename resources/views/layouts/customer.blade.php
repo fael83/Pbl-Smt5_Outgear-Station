@@ -22,7 +22,7 @@
         function keranjangOutgear() {
             const hariIni = {!! json_encode(now()->toDateString()) !!};
             const urlLogin = {!! json_encode(route('login')) !!};
-            const urlCheckout = {!! json_encode(route('checkout.store')) !!};
+            const urlCheckout = {!! json_encode(route('checkout.store', [], false)) !!};
             const csrf = {!! json_encode(csrf_token()) !!};
             return {
                 cart: [],
