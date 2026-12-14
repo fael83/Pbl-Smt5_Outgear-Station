@@ -21,9 +21,9 @@
         // selalu terbuka di halaman yang sedang dilihat tanpa berpindah ke katalog.
         function keranjangOutgear() {
             const hariIni = {!! json_encode(now()->toDateString()) !!};
-            const urlLogin = {!! json_encode(route('login')) !!};
-            const urlCheckout = {!! json_encode(route('checkout.store', [], false)) !!};
             const csrf = {!! json_encode(csrf_token()) !!};
+            const urlLogin = {!! json_encode(route('login', [], false)) !!};
+            const urlCheckout = {!! json_encode(route('checkout.store', [], false)) !!};
             return {
                 cart: [],
                 isCartOpen: false,
@@ -33,6 +33,7 @@
                 sudahLogin: {{ auth()->check() ? 'true' : 'false' }},
                 isCustomer: {{ auth()->user()?->isCustomer() ? 'true' : 'false' }},
                 isCheckingOut: false,
+                sedangSinkron: false,
                 showHasilModal: false,
                 hasil: null,
                 pesanError: '',
@@ -225,38 +226,56 @@
                             return;
                         }
 
-                        const selesai = () => this.sinkronkanHasil();
-                        window.snap.pay(data.snap_token, {
-                            onSuccess: selesai,
-                            onPending: selesai,
-                            onError: () => { this.hasil.status = 'error'; this.showHasilModal = true; },
-                            onClose: selesai
-                        });
-                    } catch (err) {
+                        try {
+                            window.snap.pay(data.snap_token, {
+                                onSuccess: () => this.sinkronkanHasil(4),
+                                onPending: () => this.sinkronkanHasil(1),
+                                onError: () => { this.hasil.status = 'error'; this.hasil.detailError = 'Pop-up Midtrans melaporkan error pembayaran.'; this.showHasilModal = true; },
+                                onClose: () => this.sinkronkanHasil(1)
+                            });
+                        } catch (e) {
+                            console.error('snap.pay gagal:', e);
+                            this.hasil.detailError = 'Pop-up Midtrans gagal dibuka: ' + (e && e.message ? e.message : e);
+                            this.hasil.status = 'error';
+                            this.showHasilModal = true;
+                        }
+                        } catch (err) {
                         console.error(err);
-                        this.pesanError = 'Terjadi kesalahan saat menghubungi server.';
+                        this.pesanError = 'Terjadi kesalahan saat menghubungi server: ' + (err && err.message ? err.message : err);
                     } finally {
                         this.isCheckingOut = false;
                     }
                 },
 
-                async sinkronkanHasil() {
+                async sinkronkanHasil(percobaan = 1) {
+                    // onSuccess lalu onClose bisa terpanggil berurutan; cukup satu pemeriksaan pada satu waktu.
+                    if (this.sedangSinkron) return;
+                    this.sedangSinkron = true;
                     this.hasil.status = 'menunggu';
+                    this.hasil.detailError = '';
                     try {
-                        let res = await fetch(this.hasil.url_sinkron, {
-                            method: 'POST',
-                            headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
-                        });
-                        let d = await res.json();
-                        if (!res.ok || !d.success) {
-                            throw new Error(d.message || 'Status pembayaran tidak dapat disinkronkan.');
-                        }
+                        for (let i = 1; i <= percobaan; i++) {
+                            let res = await fetch(this.hasil.url_sinkron, {
+                                method: 'POST',
+                                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                            });
+                            let d = await res.json().catch(() => null);
+                            if (!res.ok || !d || !d.success) {
+                                // Tampilkan kode HTTP supaya penyebabnya bisa dilacak (419 = sesi/CSRF, 403 = bukan milik akun ini, 500 = error server).
+                                this.hasil.detailError = 'Kode HTTP ' + res.status + (d && d.message ? ' - ' + d.message : '');
+                                throw new Error(this.hasil.detailError);
+                            }
 
-                        if (d.status_transaksi === 'berhasil') this.hasil.status = 'lunas';
-                        else if (d.status_transaksi === 'gagal') this.hasil.status = 'gagal';
+                            if (d.status_transaksi === 'berhasil') { this.hasil.status = 'lunas'; break; }
+                            if (d.status_transaksi === 'gagal') { this.hasil.status = 'gagal'; break; }
+                            if (i < percobaan) await new Promise(r => setTimeout(r, 1500));
+                        }
                     } catch (e) {
                         console.error('Gagal memeriksa status pembayaran Midtrans:', e);
+                        if (!this.hasil.detailError) this.hasil.detailError = 'Tidak bisa menghubungi server (' + (e && e.message ? e.message : 'jaringan') + ')';
                         this.hasil.status = 'error';
+                    } finally {
+                        this.sedangSinkron = false;
                     }
 
                     this.showHasilModal = true;
@@ -541,6 +560,7 @@
                             : (hasil?.status === 'error'
                                 ? 'Status pembayaran belum dapat diperiksa. Cek halaman Booking Saya sebelum mencoba membayar lagi.'
                                 : 'Pembayaran gagal atau dibatalkan, booking dibatalkan dan stok dikembalikan. Silakan checkout ulang.'))"></p>
+                <p x-show="hasil?.status === 'error' && hasil?.detailError" x-cloak class="text-[10px] text-gray-400" x-text="hasil?.detailError"></p>
             </div>
 
             <div class="my-5 p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-2.5 text-xs">
