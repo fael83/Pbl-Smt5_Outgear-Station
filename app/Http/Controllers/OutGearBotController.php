@@ -12,11 +12,21 @@ class OutGearBotController extends Controller
 {
     public function handleWebhook(Request $request)
     {
-        // Mengambil pengirim dan pesan masuk (kompatibel dengan Fonnte)
-        $sender  = $request->input('sender') ?? $request->input('from');
-        $message = strtolower(trim($request->input('message') ?? $request->input('text') ?? ''));
+        // Log payload masuk dari Fonnte untuk memudahkan pengecekan
+        Log::info('OutGearBot Webhook Masuk:', $request->all());
 
-        if (!$sender || $message === '') {
+        // Fonnte mengirim key 'pengirim' (atau 'sender' / 'from' pada tes manual)
+        $sender = $request->input('pengirim')
+            ?? $request->input('sender')
+            ?? $request->input('from');
+
+        $message = strtolower(trim(
+            (string) ($request->input('message') ?? $request->input('text') ?? '')
+        ));
+
+        // Abaikan jika kosong atau jika pesan berasal dari nomor bot sendiri
+        $botNumber = (string) $request->input('device', '6283871983300');
+        if (!$sender || $message === '' || $sender === $botNumber) {
             return response()->json(['status' => 'ignored'], 200);
         }
 
@@ -25,7 +35,7 @@ class OutGearBotController extends Controller
 
         $reply = $this->generateReply($message, $baseUrl);
 
-        $this->sendWhatsApp($sender, $reply);
+        $this->sendWhatsApp((string) $sender, $reply);
 
         return response()->json(['status' => 'ok'], 200);
     }
@@ -149,11 +159,17 @@ class OutGearBotController extends Controller
                 return;
             }
 
-            Http::withHeaders([
+            $response = Http::withHeaders([
                 'Authorization' => $token,
             ])->post($url, [
                 'target'  => $target,
                 'message' => $message,
+            ]);
+
+            Log::info('OutGearBot Fonnte Response:', [
+                'target' => $target,
+                'status' => $response->status(),
+                'body'   => $response->json(),
             ]);
         } catch (\Throwable $e) {
             Log::error('OutGearBot Gagal Mengirim Pesan: ' . $e->getMessage());
