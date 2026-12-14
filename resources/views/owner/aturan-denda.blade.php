@@ -414,9 +414,6 @@
         let angka = String(nilai ?? '').trim();
 
         if (metode === 'per_hari') {
-            // Hilangkan desimal .00 dari nilai database.
-            angka = angka.replace(/\.\d+$/, '');
-
             return formatAngkaRibuan(angka);
         }
 
