@@ -326,9 +326,8 @@
                                         <td class="p-4 text-center">
                                             <template x-if="item.status_transaksi === 'pending'">
                                                 <div class="inline-flex gap-1.5">
-                                                    <button @click="aksiDp(item, 'url_verifikasi', 'tunai')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg text-xs shadow-sm transition">Terima Tunai</button>
-                                                    <button @click="aksiDp(item, 'url_verifikasi')" class="bg-portal-orange hover:opacity-90 text-white font-bold px-2.5 py-1 rounded-lg text-xs shadow-sm transition">Cek Midtrans</button>
-                                                    <button @click="aksiDp(item, 'url_tolak')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-2 py-1 rounded-lg text-xs transition">Tolak</button>
+                                                    <button @click="bukaAksi(item, 'tunai')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg text-xs shadow-sm transition">Terima Tunai</button>
+                                                    <button @click="bukaAksi(item, 'tolak')" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold px-2 py-1 rounded-lg text-xs transition">Tolak</button>
                                                 </div>
                                             </template>
                                             <template x-if="item.status_transaksi !== 'pending'">
@@ -441,6 +440,37 @@
                         <button @click="modalBayar = false" class="w-1/3 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold py-2 rounded-xl transition">Batal</button>
                         <button @click="prosesBayar()" class="w-2/3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-xl shadow transition"
                                 x-text="cara === 'tunai' ? 'Catat Lunas (Tunai)' : 'Bayar via Midtrans'"></button>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <!-- MODAL KONFIRMASI TERIMA TUNAI / TOLAK -->
+    <div x-cloak x-show="modalAksi" x-transition.opacity @keydown.escape.window="tutupAksi()"
+         class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" style="display: none;">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden border border-zinc-200">
+            <template x-if="aksiItem">
+                <div class="p-6 text-xs space-y-4">
+                    <div>
+                        <h3 class="text-base font-bold text-zinc-900"
+                            x-text="aksiJenis === 'tunai' ? 'Terima pembayaran tunai?' : 'Tolak pembayaran ini?'"></h3>
+                        <p class="text-zinc-500 mt-1"
+                           x-text="aksiJenis === 'tunai'
+                               ? 'DP akan dicatat lunas dan booking berubah menjadi Dikonfirmasi.'
+                               : 'Status pembayaran menjadi Gagal, booking dibatalkan, dan stok dikembalikan. Tindakan ini tidak bisa diurungkan.'"></p>
+                    </div>
+                    <div class="space-y-1.5 bg-zinc-50 p-4 rounded-xl border border-zinc-200/80">
+                        <div class="flex justify-between"><span class="text-zinc-500">Booking</span><span class="font-semibold" x-text="aksiItem.kode_pemesanan"></span></div>
+                        <div class="flex justify-between"><span class="text-zinc-500">Pelanggan</span><span class="font-semibold" x-text="aksiItem.pelanggan_nama"></span></div>
+                        <div class="flex justify-between"><span class="text-zinc-500">Jumlah DP</span><span class="font-bold" x-text="formatRupiah(aksiItem.jumlah)"></span></div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button @click="tutupAksi()" :disabled="memuat" class="w-1/3 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold py-2 rounded-xl transition disabled:opacity-50">Batal</button>
+                        <button @click="konfirmasiAksi()" :disabled="memuat"
+                                class="w-2/3 text-white font-bold py-2 rounded-xl shadow transition disabled:opacity-50"
+                                :class="aksiJenis === 'tunai' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'"
+                                x-text="memuat ? 'Memproses…' : (aksiJenis === 'tunai' ? 'Ya, Terima Tunai' : 'Ya, Tolak & Batalkan')"></button>
                     </div>
                 </div>
             </template>

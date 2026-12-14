@@ -189,7 +189,7 @@ class PembayaranService
         return DB::transaction(function () use ($pembayaran): Pembayaran {
             $baru = Pembayaran::query()->lockForUpdate()->findOrFail($pembayaran->id);
 
-            if ($baru->status_transaksi === 'gagal') {
+            if (in_array($baru->status_transaksi, ['gagal', 'berhasil'], true)) {
                 return $baru;
             }
 

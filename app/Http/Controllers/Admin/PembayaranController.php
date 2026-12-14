@@ -40,35 +40,73 @@ class PembayaranController extends Controller
         return response()->json($this->data($layanan));
     }
 
-    /**
-     * Terima DP secara tunai (atau verifikasi DP Midtrans yang sudah masuk).
-     */
-    public function verifikasi(Request $request, Pembayaran $pembayaran, PembayaranService $layanan): JsonResponse
+    public function verifikasi(Request $request, Pembayaran $pembayaran, PembayaranService $layanan, MidtransService $midtrans): JsonResponse
     {
-        $tunai = $request->input('cara') === 'tunai';
+        if ($request->input('cara') !== 'tunai') {
+            return response()->json(['message' => 'Hanya pembayaran tunai yang bisa dicatat manual.'], 422);
+        }
 
-        if ($pembayaran->status_transaksi === 'pending' && ! $tunai && filled($pembayaran->midtrans)) {
+        if ($pembayaran->status_transaksi !== 'pending') {
+            return $this->sudahDiproses($pembayaran, $layanan);
+        }
+
+        // Pelanggan mungkin sudah bayar lewat Midtrans tapi belum tercatat: jangan dicatat ganda sebagai tunai.
+        if (filled($pembayaran->midtrans)) {
             $pembayaran = $layanan->sinkronkan($pembayaran);
 
-            if ($pembayaran->status_transaksi === 'pending') {
-                return response()->json([
-                    'message' => 'Midtrans belum menerima pembayaran ini. Tunggu pelanggan membayar, atau pilih "Terima Tunai".',
-                ], 422);
+            if ($pembayaran->status_transaksi === 'berhasil') {
+                return response()->json(['message' => 'Pelanggan ternyata sudah membayar lewat Midtrans; pembayaran dicatat otomatis.'] + $this->data($layanan));
             }
         }
 
-        if ($pembayaran->status_transaksi !== 'berhasil') {
-            $pembayaran = $layanan->tandaiBerhasil($pembayaran, $tunai ? 'tunai' : null);
-        }
+        $this->batalkanTransaksiMidtrans($pembayaran, $midtrans);
+        $pembayaran = $layanan->tandaiBerhasil($pembayaran, 'tunai');
 
-        return response()->json(['message' => 'Pembayaran #'.$pembayaran->id.' berhasil dicatat.'] + $this->data($layanan));
+        return response()->json(['message' => 'Pembayaran tunai #'.$pembayaran->id.' diterima, booking dikonfirmasi.'] + $this->data($layanan));
     }
 
-    public function tolak(Pembayaran $pembayaran, PembayaranService $layanan): JsonResponse
+    /** Tolak pembayaran DP: pembayaran gagal, booking dibatalkan, stok kembali. */
+    public function tolak(Pembayaran $pembayaran, PembayaranService $layanan, MidtransService $midtrans): JsonResponse
     {
+        if ($pembayaran->status_transaksi !== 'pending') {
+            return $this->sudahDiproses($pembayaran, $layanan);
+        }
+
+        // Jangan menolak pembayaran yang ternyata sudah dibayar pelanggan lewat Midtrans.
+        if (filled($pembayaran->midtrans)) {
+            $pembayaran = $layanan->sinkronkan($pembayaran);
+
+            if ($pembayaran->status_transaksi !== 'pending') {
+                return $this->sudahDiproses($pembayaran, $layanan);
+            }
+        }
+
+        $this->batalkanTransaksiMidtrans($pembayaran, $midtrans);
         $layanan->tandaiGagal($pembayaran);
 
-        return response()->json(['message' => 'Pembayaran #'.$pembayaran->id.' ditolak.'] + $this->data($layanan));
+        return response()->json(['message' => 'Pembayaran #'.$pembayaran->id.' ditolak, booking dibatalkan dan stok dikembalikan.'] + $this->data($layanan));
+    }
+
+    private function sudahDiproses(Pembayaran $pembayaran, PembayaranService $layanan): JsonResponse
+    {
+        return response()->json(
+            ['message' => 'Pembayaran ini sudah diproses (status: '.$pembayaran->status_transaksi.').'] + $this->data($layanan),
+            409,
+        );
+    }
+
+    /** Batalkan order Midtrans yang masih terbuka supaya pelanggan tidak bisa bayar dua kali. */
+    private function batalkanTransaksiMidtrans(Pembayaran $pembayaran, MidtransService $midtrans): void
+    {
+        if (blank($pembayaran->metode_pembayaran) || ! $midtrans->terkonfigurasi()) {
+            return;
+        }
+
+        try {
+            $midtrans->batalkan((string) $pembayaran->transaction_id);
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 
     /**
