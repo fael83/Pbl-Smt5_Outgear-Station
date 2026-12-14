@@ -15,15 +15,18 @@
 <aside class="sticky top-0 h-screen w-64 bg-portal-sidebar text-white flex flex-col flex-shrink-0 z-40 select-none">
     
     <!-- Logo & Brand -->
-    <div class="p-6 border-b border-zinc-800 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-            <div class="w-8 h-8 rounded-lg bg-portal-orange flex items-center justify-center font-black text-white text-sm shadow-md">OS</div>
-            <div>
-                <h1 class="font-extrabold text-sm tracking-wide text-white leading-tight">OutGear Station</h1>
-                <span class="text-[9px] tracking-widest text-portal-orange font-bold uppercase">PETUGAS GUDANG</span>
-            </div>
+<div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+        <img 
+            src="{{ asset('images/logo.png') }}" 
+            alt="Logo OutGear Station" 
+            class="w-14 h-14 object-contain shrink-0 scale-125">
+        <div>
+            <h1 class="font-extrabold text-sm tracking-wide text-white leading-tight">OutGear Station</h1>
+            <span class="text-[9px] tracking-widest text-portal-orange font-bold uppercase">PETUGAS GUDANG</span>
         </div>
     </div>
+</div>
 
     <!-- Navigasi Menu (Sesuai Use Case Petugas Gudang) -->
     <nav class="flex-grow px-4 py-4 space-y-1.5 overflow-y-auto text-sm">
@@ -47,11 +50,11 @@
             Pengembalian Barang
         </a>
 
-        <!-- 5. Kerusakan & Kehilangan -->
+        <!-- Booking berjalan dan selesai -->
         <a href="{{ route('petugas.kerusakan') }}" 
            class="flex items-center gap-3 px-4 py-3 rounded-xl {{ request()->routeIs('petugas.kerusakan*') ? 'font-semibold bg-portal-orange text-white shadow-md shadow-orange-900/20' : 'font-medium text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition' }}">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-            Kerusakan & Kehilangan
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg>
+            Booking Berjalan & Selesai
         </a>
     </nav>
 

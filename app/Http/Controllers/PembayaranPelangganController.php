@@ -8,6 +8,7 @@ use App\Services\MidtransService;
 use App\Services\PembayaranService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -84,7 +85,7 @@ class PembayaranPelangganController extends Controller
         return response()->json([
             'success' => true,
             'snap_token' => $pembayaran->midtrans,
-            'url_sinkron' => route('pembayaran.sinkron', $pembayaran),
+            'url_sinkron' => route('pembayaran.sinkron', $pembayaran, false),
         ]);
     }
 
@@ -95,7 +96,23 @@ class PembayaranPelangganController extends Controller
     {
         $this->pastikanMilikSendiri($request, $pembayaran);
 
-        $pembayaran = $layanan->sinkronkan($pembayaran)->load('pemesanan');
+        try {
+            $pembayaran = $layanan->sinkronkan($pembayaran)->load('pemesanan');
+        } catch (\Throwable $e) {
+            // Biasanya gagal saat MENYIMPAN hasil (mis. kolom/constraint database), bukan saat menghubungi Midtrans.
+            Log::error('Sinkron pembayaran gagal diterapkan', [
+                'pembayaran_id' => $pembayaran->id,
+                'order_id' => $pembayaran->transaction_id,
+                'jenis' => $e::class,
+                'pesan' => $e->getMessage(),
+            ]);
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Server gagal memproses status pembayaran ('.class_basename($e).').',
+            ], 500);
+        }
 
         return response()->json([
             'success' => true,

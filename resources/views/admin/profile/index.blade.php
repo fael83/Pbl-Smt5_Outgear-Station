@@ -27,8 +27,8 @@
             <div class="p-10 space-y-8 max-w-[100rem] mx-auto w-full">
 
                 <div>
-                    <h1 class="text-3xl font-black text-zinc-900 tracking-tight">Profil {{ $pengguna->labelPeran() }}</h1>
-                    <p class="text-xs text-zinc-500 mt-1">Kelola informasi akun dan kata sandi Anda.</p>
+                    <h1 class="text-2xl font-black text-[#1A2024] tracking-tight">Profil {{ $pengguna->labelPeran() }}</h1>
+                    <p class="text-xs text-zinc-500 mt-1">Perbarui informasi profil dan kata sandi akun Anda.</p>
                 </div>
 
                 @if (session('success'))

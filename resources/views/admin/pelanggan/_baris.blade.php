@@ -44,12 +44,12 @@
         {{ filled($pelanggan->no_telepon) ? $pelanggan->no_telepon : '-' }}
     </td>
     <td class="p-3.5 whitespace-nowrap">
-        <span class="px-2.5 py-1 text-[10px] font-bold rounded-lg border {{ $jumlahPemesanan > 0 ? 'bg-[#15AEEA]/15 text-[#15AEEA] border-[#15AEEA]/30' : 'bg-gray-100 text-gray-500 border-gray-200' }}">
+        <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg border {{ $jumlahPemesanan > 0 ? 'bg-[#15AEEA]/15 text-[#15AEEA] border-[#15AEEA]/30' : 'bg-gray-100 text-gray-500 border-gray-200' }}">
             {{ $jumlahPemesanan }} booking
         </span>
     </td>
     <td class="p-3.5 text-center whitespace-nowrap">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-bold rounded-full border {{ $status['kelas'] }}">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold rounded-full border {{ $status['kelas'] }}">
             <span class="w-1.5 h-1.5 rounded-full {{ $status['titik'] }}"></span>
             {{ $status['label'] }}
         </span>
@@ -63,17 +63,20 @@
                     data-nama="{{ $pelanggan->name }}"
                     data-email="{{ $pelanggan->email }}"
                     data-no-telepon="{{ $pelanggan->no_telepon }}"
+                    data-status-akun="{{ $pelanggan->status_akun }}"
                     class="rounded-lg bg-[#15AEEA]/15 px-3 py-1.5 font-semibold text-[#15AEEA] transition hover:bg-[#15AEEA]/25">
                 Edit
             </button>
             <form method="POST" action="{{ route('admin.pelanggan.destroy', $pelanggan) }}" class="inline"
-                  onsubmit="return confirm('Hapus akun pelanggan ini? Akun dengan riwayat transaksi tidak dapat dihapus.');">
+                  onsubmit="return confirm(this.dataset.pesan)"
+                  data-pesan="Hapus pelanggan &quot;{{ $pelanggan->name }}&quot;? Tindakan ini tidak bisa dibatalkan.">
                 @csrf
                 @method('DELETE')
                 <input type="hidden" name="search" value="{{ $filters['search'] }}">
                 <input type="hidden" name="status" value="{{ $filters['status'] }}">
                 <input type="hidden" name="per_page" value="{{ $filters['per_page'] }}">
                 <button type="submit"
+                        aria-label="Hapus pelanggan {{ $pelanggan->name }}"
                         class="rounded-lg bg-red-50 px-3 py-1.5 font-semibold text-red-600 transition hover:bg-red-100">
                     Hapus
                 </button>

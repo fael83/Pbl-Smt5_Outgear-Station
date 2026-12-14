@@ -21,9 +21,9 @@
         // selalu terbuka di halaman yang sedang dilihat tanpa berpindah ke katalog.
         function keranjangOutgear() {
             const hariIni = {!! json_encode(now()->toDateString()) !!};
-            const urlLogin = {!! json_encode(route('login')) !!};
-            const urlCheckout = {!! json_encode(route('checkout.store')) !!};
             const csrf = {!! json_encode(csrf_token()) !!};
+            const urlLogin = {!! json_encode(route('login', [], false)) !!};
+            const urlCheckout = {!! json_encode(route('checkout.store', [], false)) !!};
             return {
                 cart: [],
                 isCartOpen: false,
@@ -33,6 +33,7 @@
                 sudahLogin: {{ auth()->check() ? 'true' : 'false' }},
                 isCustomer: {{ auth()->user()?->isCustomer() ? 'true' : 'false' }},
                 isCheckingOut: false,
+                sedangSinkron: false,
                 showHasilModal: false,
                 hasil: null,
                 pesanError: '',
@@ -41,6 +42,7 @@
                 detailQty: 1,
                 toast: '',
                 toastTimer: null,
+                itemKonfirmasiHapus: null,
 
                 init() {
                     this.muatKeranjang();
@@ -97,8 +99,18 @@
                 },
                 tampilToast(teks) {
                     this.toast = teks;
+                    this.itemKonfirmasiHapus = null;
                     clearTimeout(this.toastTimer);
-                    this.toastTimer = setTimeout(() => this.toast = '', 3000);
+                    this.toastTimer = setTimeout(() => {
+                        this.toast = '';
+                        this.toastTimer = null;
+                    }, 3000);
+                },
+                tutupToast() {
+                    clearTimeout(this.toastTimer);
+                    this.toast = '';
+                    this.toastTimer = null;
+                    this.itemKonfirmasiHapus = null;
                 },
 
                 // --- Keranjang ---
@@ -113,11 +125,29 @@
                 },
                 increaseQty(id) {
                     let item = this.cart.find(i => i.id === id);
-                    if (item && (item.stok === undefined || item.qty < item.stok)) item.qty += 1;
+                    if (!item) return;
+                    if (item.stok === undefined || item.qty < item.stok) {
+                        item.qty += 1;
+                        return;
+                    }
+                    this.tampilToast(`${item.nama} sudah mencapai batas stok tersedia (${item.stok} unit).`);
                 },
                 decreaseQty(id) {
                     let item = this.cart.find(i => i.id === id);
-                    if (item && item.qty > 1) item.qty -= 1;
+                    if (!item) return;
+                    if (item.qty <= 1) {
+                        this.toast = `Yakin ingin menghapus "${item.nama}" dari keranjang?`;
+                        this.itemKonfirmasiHapus = id;
+                        clearTimeout(this.toastTimer);
+                        this.toastTimer = null;
+                        return;
+                    }
+                    item.qty -= 1;
+                },
+                hapusItemDariToast() {
+                    if (this.itemKonfirmasiHapus === null) return;
+                    this.removeFromCart(this.itemKonfirmasiHapus);
+                    this.tutupToast();
                 },
                 removeFromCart(id) {
                     this.cart = this.cart.filter(i => i.id !== id);
@@ -196,33 +226,59 @@
                             return;
                         }
 
-                        const selesai = () => this.sinkronkanHasil();
-                        window.snap.pay(data.snap_token, {
-                            onSuccess: selesai,
-                            onPending: selesai,
-                            onError: () => { this.hasil.status = 'error'; this.showHasilModal = true; },
-                            onClose: selesai
-                        });
-                    } catch (err) {
+                        try {
+                            window.snap.pay(data.snap_token, {
+                                onSuccess: () => this.sinkronkanHasil(4),
+                                onPending: () => this.sinkronkanHasil(1),
+                                onError: () => { this.hasil.status = 'error'; this.hasil.detailError = 'Pop-up Midtrans melaporkan error pembayaran.'; this.showHasilModal = true; },
+                                onClose: () => this.sinkronkanHasil(1)
+                            });
+                        } catch (e) {
+                            console.error('snap.pay gagal:', e);
+                            this.hasil.detailError = 'Pop-up Midtrans gagal dibuka: ' + (e && e.message ? e.message : e);
+                            this.hasil.status = 'error';
+                            this.showHasilModal = true;
+                        }
+                        } catch (err) {
                         console.error(err);
-                        this.pesanError = 'Terjadi kesalahan saat menghubungi server.';
+                        this.pesanError = 'Terjadi kesalahan saat menghubungi server: ' + (err && err.message ? err.message : err);
                     } finally {
                         this.isCheckingOut = false;
                     }
                 },
 
-                async sinkronkanHasil() {
+                async sinkronkanHasil(percobaan = 1) {
+                    // onSuccess lalu onClose bisa terpanggil berurutan; cukup satu pemeriksaan pada satu waktu.
+                    if (this.sedangSinkron) return;
+                    this.sedangSinkron = true;
                     this.hasil.status = 'menunggu';
-                    this.showHasilModal = true;
+                    this.hasil.detailError = '';
                     try {
-                        let res = await fetch(this.hasil.url_sinkron, {
-                            method: 'POST',
-                            headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
-                        });
-                        let d = await res.json();
-                        if (d.status_transaksi === 'berhasil') this.hasil.status = 'lunas';
-                        else if (d.status_transaksi === 'gagal') this.hasil.status = 'gagal';
-                    } catch (e) {}
+                        for (let i = 1; i <= percobaan; i++) {
+                            let res = await fetch(this.hasil.url_sinkron, {
+                                method: 'POST',
+                                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                            });
+                            let d = await res.json().catch(() => null);
+                            if (!res.ok || !d || !d.success) {
+                                // Tampilkan kode HTTP supaya penyebabnya bisa dilacak (419 = sesi/CSRF, 403 = bukan milik akun ini, 500 = error server).
+                                this.hasil.detailError = 'Kode HTTP ' + res.status + (d && d.message ? ' - ' + d.message : '');
+                                throw new Error(this.hasil.detailError);
+                            }
+
+                            if (d.status_transaksi === 'berhasil') { this.hasil.status = 'lunas'; break; }
+                            if (d.status_transaksi === 'gagal') { this.hasil.status = 'gagal'; break; }
+                            if (i < percobaan) await new Promise(r => setTimeout(r, 1500));
+                        }
+                    } catch (e) {
+                        console.error('Gagal memeriksa status pembayaran Midtrans:', e);
+                        if (!this.hasil.detailError) this.hasil.detailError = 'Tidak bisa menghubungi server (' + (e && e.message ? e.message : 'jaringan') + ')';
+                        this.hasil.status = 'error';
+                    } finally {
+                        this.sedangSinkron = false;
+                    }
+
+                    this.showHasilModal = true;
                 }
             };
         }
@@ -233,49 +289,89 @@
 <body class="bg-[#F8F6F2] text-gray-800 font-sans antialiased min-h-screen flex flex-col" x-data="keranjangOutgear()">
 
     <!-- Navbar pelanggan (sama di semua halaman) -->
-    <nav class="bg-dark text-white px-8 py-6 flex items-center justify-between shadow-xl sticky top-0 z-50 border-b border-white/10 w-full">
-        <a href="{{ route('katalog') }}" class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-2xl bg-brand flex items-center justify-center font-black text-white shadow-xl shadow-brand/30 text-base tracking-wider">
+    <nav class="bg-dark text-white px-6 sm:px-8 py-5 sm:py-6 flex items-center justify-between shadow-xl sticky top-0 z-50 border-b border-white/10 w-full backdrop-blur-md bg-dark/95">
+        <a href="{{ route('katalog') }}" class="flex items-center gap-4 group">
+            <div class="w-12 h-12 rounded-2xl bg-brand flex items-center justify-center font-black text-white shadow-xl shadow-brand/30 text-base tracking-wider group-hover:scale-105 group-hover:shadow-brand/50 group-hover:rotate-1 transition-all duration-300">
                 OS
             </div>
             <div>
-                <h1 class="font-black text-base tracking-wide text-white leading-tight">OutGear Station</h1>
+                <h1 class="font-black text-base tracking-wide text-white leading-tight group-hover:text-brand transition-colors duration-200">OutGear Station</h1>
                 <p class="text-[11px] text-gray-400 tracking-widest uppercase font-semibold">Rental & Outdoor Equipment</p>
             </div>
         </a>
 
-        <div class="hidden md:flex items-center gap-10 text-sm font-bold tracking-wide">
+        <div class="hidden md:flex items-center gap-2 lg:gap-3 text-sm font-bold tracking-wide">
             <a href="{{ route('katalog') }}"
-               class="{{ request()->routeIs('katalog') ? 'text-brand font-extrabold' : 'text-gray-300 hover:text-brand' }} transition-colors duration-200">Katalog</a>
+               class="relative px-4 py-2 rounded-xl transition-all duration-200 flex items-center gap-2 group {{ request()->routeIs('katalog') ? 'bg-brand/20 text-brand border border-brand/40 shadow-sm shadow-brand/10' : 'text-gray-300 hover:text-white hover:bg-white/10' }}">
+                <span class="group-hover:scale-105 transition-transform duration-200">Katalog</span>
+                @if(request()->routeIs('katalog'))
+                    <span class="w-1.5 h-1.5 rounded-full bg-brand animate-pulse"></span>
+                @endif
+            </a>
 
             <a href="{{ route('booking.saya') }}"
-               class="{{ request()->routeIs('booking.saya') ? 'text-brand font-extrabold' : 'text-gray-300 hover:text-brand' }} transition-colors duration-200 flex items-center gap-2.5 group">
-                <span>Booking Saya</span>
+               class="relative px-4 py-2 rounded-xl transition-all duration-200 flex items-center gap-2.5 group {{ request()->routeIs('booking.saya') ? 'bg-brand/20 text-brand border border-brand/40 shadow-sm shadow-brand/10' : 'text-gray-300 hover:text-white hover:bg-white/10' }}">
+                <span class="group-hover:translate-x-0.5 group-hover:text-white transition-all duration-200">Booking Saya</span>
                 @if ($badgeBooking > 0)
-                    <span class="bg-brand/20 text-brand group-hover:bg-brand group-hover:text-white text-xs px-2.5 py-0.5 rounded-full font-extrabold transition-colors duration-200">{{ $badgeBooking }}</span>
+                    <span class="bg-brand text-white text-xs px-2.5 py-0.5 rounded-full font-black shadow-sm group-hover:scale-110 group-hover:shadow-brand/50 transition-all duration-200">{{ $badgeBooking }}</span>
+                @endif
+                @if(request()->routeIs('booking.saya'))
+                    <span class="w-1.5 h-1.5 rounded-full bg-brand animate-pulse"></span>
                 @endif
             </a>
 
             <a href="{{ route('panduan') }}"
-               class="{{ request()->routeIs('panduan') ? 'text-brand font-extrabold' : 'text-gray-300 hover:text-brand' }} transition-colors duration-200">Panduan Sewa</a>
+               class="relative px-4 py-2 rounded-xl transition-all duration-200 flex items-center gap-2 group {{ request()->routeIs('panduan') ? 'bg-brand/20 text-brand border border-brand/40 shadow-sm shadow-brand/10' : 'text-gray-300 hover:text-white hover:bg-white/10' }}">
+                <span class="group-hover:scale-105 transition-transform duration-200">Panduan Sewa</span>
+                @if(request()->routeIs('panduan'))
+                    <span class="w-1.5 h-1.5 rounded-full bg-brand animate-pulse"></span>
+                @endif
+            </a>
         </div>
 
-        <div class="flex items-center gap-4">
-            <button type="button" @click="isCartOpen = true" class="bg-brand hover:bg-brand-hover text-white text-xs font-black px-5 py-3 rounded-2xl flex items-center gap-3 transition shadow-lg shadow-brand/25 active:scale-95">
+        <div class="flex items-center gap-3 sm:gap-4">
+            <button type="button" @click="isCartOpen = true"
+                    class="bg-brand hover:bg-brand-hover hover:scale-105 active:scale-95 text-white text-xs font-black px-4 sm:px-5 py-3 rounded-2xl flex items-center gap-2.5 sm:gap-3 transition-all duration-200 shadow-lg shadow-brand/25 hover:shadow-brand/40 cursor-pointer">
                 <span class="text-sm">🛒 Keranjang</span>
                 <span class="bg-white/20 backdrop-blur text-white text-[11px] font-black px-2.5 py-0.5 rounded-full" x-text="totalItems + ' Item'">0 Item</span>
             </button>
 
             @auth
                 <a href="{{ route('profile.edit') }}"
-                   class="w-11 h-11 rounded-2xl bg-brand text-white flex items-center justify-center text-sm font-black border {{ request()->routeIs('profile.*') ? 'border-white' : 'border-brand/50' }} shadow-md shadow-brand/20 hover:scale-105 transition"
+                   class="w-11 h-11 rounded-2xl bg-brand text-white flex items-center justify-center text-sm font-black border {{ request()->routeIs('profile.*') ? 'border-white' : 'border-brand/50' }} shadow-md shadow-brand/20 hover:scale-105 hover:shadow-brand/40 transition-all duration-200"
                    title="Profil Saya ({{ auth()->user()->name }})">
                     {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 2)) }}
                 </a>
+                @if (request()->routeIs('katalog', 'booking.saya', 'panduan'))
+                    <form method="POST" action="{{ route('logout') }}" class="shrink-0">
+                        @csrf
+                        <button type="submit"
+                                class="flex h-11 items-center justify-center gap-2 rounded-2xl border border-rose-400/40 bg-rose-500/10 px-3 text-rose-200 transition-colors hover:border-rose-300/60 hover:bg-rose-500/20 hover:text-white sm:px-4"
+                                title="Logout"
+                                aria-label="Logout">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6A2.25 2.25 0 0 0 5.25 5.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M18 15l3-3m0 0-3-3m3 3H9" />
+                            </svg>
+                            <span class="hidden text-xs font-bold sm:inline">Logout</span>
+                        </button>
+                    </form>
+                @endif
             @else
-                <a href="{{ route('login') }}"
-                   class="w-11 h-11 rounded-2xl bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700 flex items-center justify-center text-sm transition border border-gray-700/60 shadow-sm"
-                   title="Masuk ke Akun">👤</a>
+                @if (request()->routeIs('katalog', 'panduan'))
+                    <a href="{{ route('login') }}"
+                       class="flex h-11 items-center justify-center gap-2 rounded-2xl border border-gray-600 bg-gray-800 px-3 text-gray-200 transition-colors hover:border-brand/60 hover:bg-gray-700 hover:text-white sm:px-4"
+                       title="Login"
+                       aria-label="Login">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6A2.25 2.25 0 0 0 5.25 5.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M18 15l3-3m0 0-3-3m3 3H9" />
+                        </svg>
+                        <span class="hidden text-xs font-bold sm:inline">Login</span>
+                    </a>
+                @else
+                    <a href="{{ route('login') }}"
+                       class="w-11 h-11 rounded-2xl bg-gray-800 text-gray-300 hover:text-white hover:bg-gray-700 hover:scale-105 flex items-center justify-center text-sm transition-all duration-200 border border-gray-700/60 shadow-sm"
+                       title="Masuk ke Akun">👤</a>
+                @endif
             @endauth
         </div>
     </nav>
@@ -290,16 +386,16 @@
         <div class="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity" @click="isCartOpen = false"></div>
 
         <div class="absolute inset-y-0 right-0 max-w-full flex pl-10">
-            <div class="w-screen max-w-md bg-white shadow-2xl flex flex-col justify-between">
-                <div>
+            <div class="h-full max-h-full w-screen max-w-md min-h-0 overflow-hidden bg-white shadow-2xl flex flex-col">
+                <div class="flex min-h-0 flex-1 flex-col">
                     <!-- Header Keranjang -->
-                    <div class="p-4 border-b border-gray-200 flex items-center justify-between bg-white">
+                    <div class="shrink-0 p-4 border-b border-gray-200 flex items-center justify-between bg-white">
                         <h3 class="font-bold text-base text-gray-900">Keranjang Belanja</h3>
                         <button @click="isCartOpen = false" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
                     </div>
 
                     <!-- Opsi Pilih Semua -->
-                    <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between text-xs bg-gray-50/50">
+                    <div class="shrink-0 px-4 py-3 border-b border-gray-100 flex items-center justify-between text-xs bg-gray-50/50">
                         <label class="flex items-center gap-2 cursor-pointer font-medium text-gray-700">
                             <input type="checkbox" @click="cart.forEach(i => i.selected = !i.selected)" :checked="cart.every(i => i.selected) && cart.length > 0" class="rounded text-brand focus:ring-brand">
                             <span>Pilih Semua</span>
@@ -308,14 +404,14 @@
                     </div>
 
                     <!-- List Item dalam Keranjang -->
-                    <div class="max-h-[calc(100vh-250px)] overflow-y-auto p-4 space-y-4">
+                    <div class="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 space-y-4">
                         <template x-for="item in cart" :key="item.id">
                             <div class="flex gap-3 pb-4 border-b border-gray-100 items-start">
                                 <input type="checkbox" x-model="item.selected" class="mt-8 rounded text-brand focus:ring-brand">
 
-                                <div class="w-16 h-16 rounded-xl bg-gray-100 overflow-hidden shrink-0 flex items-center justify-center border border-gray-200">
+                                <div class="w-16 h-16 rounded-xl bg-gray-50 overflow-hidden shrink-0 flex items-center justify-center border border-gray-200 p-1">
                                     <template x-if="item.foto">
-                                        <img :src="item.foto" class="w-full h-full object-cover">
+                                        <img :src="item.foto" class="w-full h-full object-contain object-center">
                                     </template>
                                     <template x-if="!item.foto">
                                         @include('partials.foto-kosong', ['kelas' => 'w-6 h-6'])
@@ -354,7 +450,7 @@
                 </div>
 
                 <!-- Footer Checkout Keranjang -->
-                <div class="p-4 border-t border-gray-200 bg-white space-y-3">
+                <div class="max-h-[65vh] shrink-0 overflow-y-auto overscroll-contain p-4 border-t border-gray-200 bg-white space-y-3">
                     <!-- Input Jadwal Sewa -->
                     <div class="bg-gray-50 rounded-2xl p-3 border border-gray-200 space-y-2">
                         <div class="flex items-center justify-between text-[11px] font-bold text-gray-700">
@@ -402,15 +498,17 @@
                     </div>
 
                     <!-- Tombol Checkout -->
-                    <button @click="submitCheckout()"
-                            :disabled="isCheckingOut || selectedItems.length === 0"
-                            class="w-full bg-gray-900 hover:bg-brand disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold py-3.5 rounded-2xl transition shadow-lg tracking-wide uppercase flex items-center justify-center gap-2">
-                        <span x-show="!isCheckingOut">Checkout &amp; Bayar DP (<span x-text="selectedItems.length"></span> Item)</span>
-                        <span x-show="isCheckingOut" class="flex items-center gap-2">
-                            <svg class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
-                            <span>Memproses Booking...</span>
-                        </span>
-                    </button>
+                    <div class="sticky bottom-0 z-10 bg-white pt-2">
+                        <button @click="submitCheckout()"
+                                :disabled="isCheckingOut || selectedItems.length === 0"
+                                class="w-full bg-gray-900 hover:bg-brand disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold py-3.5 rounded-2xl transition shadow-lg tracking-wide uppercase flex items-center justify-center gap-2">
+                            <span x-show="!isCheckingOut">Checkout &amp; Bayar DP (<span x-text="selectedItems.length"></span> Item)</span>
+                            <span x-show="isCheckingOut" class="flex items-center gap-2">
+                                <svg class="animate-spin w-4 h-4 text-white" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+                                <span>Memproses Booking...</span>
+                            </span>
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -418,9 +516,17 @@
     
 
 <!-- Toast singkat -->
-<div x-show="toast" x-transition x-cloak style="display: none;" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-gray-900 text-white text-xs font-bold px-5 py-3 rounded-2xl shadow-xl flex items-center gap-3">
+<div x-show="toast" x-transition x-cloak style="display: none;" role="status" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] max-w-[calc(100vw-2rem)] bg-gray-900 text-white text-xs font-bold px-5 py-3 rounded-2xl shadow-xl flex flex-wrap items-center justify-center gap-3">
     <span x-text="toast"></span>
-    <button type="button" @click="isCartOpen = true; toast = ''" class="text-brand underline">Lihat keranjang</button>
+    <template x-if="itemKonfirmasiHapus !== null">
+        <div class="flex shrink-0 items-center gap-2">
+            <button type="button" @click="hapusItemDariToast()" class="rounded-lg bg-red-500 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-red-600">Ya, hapus</button>
+            <button type="button" @click="tutupToast()" class="rounded-lg px-2.5 py-1 text-[11px] font-bold text-gray-200 transition hover:bg-white/10">Batal</button>
+        </div>
+    </template>
+    <template x-if="itemKonfirmasiHapus === null">
+        <button type="button" @click="isCartOpen = true; tutupToast()" class="text-brand underline">Lihat keranjang</button>
+    </template>
 </div>
 
 
@@ -441,13 +547,20 @@
                      }"
                      x-text="hasil?.status === 'lunas' ? '✓' : (hasil?.status === 'menunggu' ? '⏳' : '!')"></div>
                 <h3 class="text-xl font-black text-gray-900"
-                    x-text="hasil?.status === 'lunas' ? 'DP Berhasil Dibayar!' : (hasil?.status === 'menunggu' ? 'Menunggu Pembayaran DP' : 'Pembayaran Tidak Berhasil')"></h3>
+                    x-text="hasil?.status === 'lunas'
+                        ? 'DP Berhasil Dibayar!'
+                        : (hasil?.status === 'menunggu'
+                            ? 'Menunggu Pembayaran DP'
+                            : (hasil?.status === 'error' ? 'Status Pembayaran Belum Diketahui' : 'Pembayaran Tidak Berhasil'))"></h3>
                 <p class="text-xs text-gray-500"
                    x-text="hasil?.status === 'lunas'
                         ? 'Terima kasih! Booking kamu sudah masuk ke admin dan berstatus Dikonfirmasi. Sisa pembayaran dilunasi saat pengambilan alat.'
                         : (hasil?.status === 'menunggu'
                             ? 'Booking tersimpan. Selesaikan pembayaran DP dari halaman Booking Saya sebelum batas waktu, kalau tidak booking dibatalkan otomatis dan stok dikembalikan.'
-                            : 'Pembayaran gagal atau dibatalkan, booking dibatalkan dan stok dikembalikan. Silakan checkout ulang.')"></p>
+                            : (hasil?.status === 'error'
+                                ? 'Status pembayaran belum dapat diperiksa. Cek halaman Booking Saya sebelum mencoba membayar lagi.'
+                                : 'Pembayaran gagal atau dibatalkan, booking dibatalkan dan stok dikembalikan. Silakan checkout ulang.'))"></p>
+                <p x-show="hasil?.status === 'error' && hasil?.detailError" x-cloak class="text-[10px] text-gray-400" x-text="hasil?.detailError"></p>
             </div>
 
             <div class="my-5 p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-2.5 text-xs">

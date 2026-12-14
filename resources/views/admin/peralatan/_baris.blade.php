@@ -44,7 +44,7 @@
             <div class="min-w-0">
                 <p class="font-semibold text-[#1A2024] truncate max-w-[220px]">{{ $alat->nama }}</p>
                 @if (filled($alat->deskripsi))
-                    <p class="text-[10px] text-gray-400 truncate max-w-[220px]">{{ $alat->deskripsi }}</p>
+                    <p class="text-[11px] text-gray-400 truncate max-w-[220px]">{{ $alat->deskripsi }}</p>
                 @endif
             </div>
         </div>
@@ -53,7 +53,7 @@
         #AL-{{ str_pad((string) $alat->id, 3, '0', STR_PAD_LEFT) }}
     </td>
     <td class="p-3.5 whitespace-nowrap">
-        <span class="px-2.5 py-1 text-[10px] font-bold rounded-lg bg-[#F4EFEA] text-[#1A2024] border border-gray-200">
+        <span class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-[#F4EFEA] text-[#1A2024] border border-gray-200">
             {{ $alat->kategori?->nama ?? '-' }}
         </span>
     </td>
@@ -81,7 +81,7 @@
         <p class="text-[10px] text-gray-400 mt-1">tersedia · disewa · rusak</p>
     </td>
     <td class="p-3.5 text-center whitespace-nowrap">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-bold rounded-full border {{ $status['kelas'] }}">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold rounded-full border {{ $status['kelas'] }}">
             <span class="w-1.5 h-1.5 rounded-full {{ $status['titik'] }}"></span>
             {{ $status['label'] }}
         </span>

@@ -27,7 +27,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * - render penuh  -> GET /admin/pelanggan (view + partial tabel);
  * - interaksi JS  -> GET /admin/pelanggan/tabel (JSON berisi HTML tabel saja);
  * - tambah akun   -> POST /admin/pelanggan;
- * - edit akun     -> PUT /admin/pelanggan/{pelanggan};
+ * - edit akun     -> PUT /admin/pelanggan/{pelanggan} (termasuk status akun);
  * - hapus akun    -> DELETE /admin/pelanggan/{pelanggan} (ditolak jika ada riwayat);
  * - unduh data    -> GET /admin/pelanggan/ekspor (CSV sesuai filter aktif).
  *
@@ -126,13 +126,14 @@ class PelangganController extends Controller
     }
 
     /**
-     * Perbarui data profil pelanggan tanpa mengubah peran atau status akun.
+     * Perbarui profil dan status akun pelanggan tanpa mengubah perannya.
      */
     public function update(UpdatePelangganRequest $request, User $pelanggan): RedirectResponse
     {
         abort_unless($pelanggan->isCustomer(), 404);
 
         $pelanggan->update($request->validated());
+        $this->lupakanCache();
 
         return $this->kembaliKeDaftar($request)
             ->with('success', "Data pelanggan \"{$pelanggan->name}\" berhasil diperbarui.");
@@ -164,8 +165,7 @@ class PelangganController extends Controller
     }
 
     /**
-     * Pertahankan endpoint status untuk integrasi yang sudah ada; aksi ini tidak
-     * lagi ditampilkan di halaman data pelanggan.
+     * Pertahankan endpoint status tersendiri untuk integrasi yang sudah ada.
      */
     public function ubahStatus(Request $request, User $pelanggan): RedirectResponse|JsonResponse
     {
@@ -191,7 +191,6 @@ class PelangganController extends Controller
                 'id' => $pelanggan->id,
                 'baris' => view('admin.pelanggan._baris', [
                     'pelanggan' => $pelanggan,
-                    'filters' => $this->filter($request, true),
                 ])->render(),
                 'item' => $this->dataSatuPelanggan($pelanggan),
                 'ringkasan' => $this->ringkasan(),
@@ -302,18 +301,24 @@ class PelangganController extends Controller
                 // Escape wildcard LIKE supaya "%" dan "_" dicari sebagai
                 // karakter biasa, bukan sebagai pola pencarian.
                 $pola = '%'.addcslashes($search, '%_\\').'%';
+                $polaStatus = '%'.addcslashes(str_replace([' ', '_', '-'], '', $search), '%_\\').'%';
 
                 // Semua kondisi pencarian (termasuk pencarian ID) berada dalam
                 // satu grup agar filter status tetap diterapkan dengan AND.
-                $query->where(function (Builder $query) use ($pola, $search): void {
+                $query->where(function (Builder $query) use ($pola, $polaStatus, $search): void {
                     $query->whereLike('name', $pola)
                         ->orWhereLike('email', $pola)
-                        ->orWhereLike('no_telepon', $pola);
+                        ->orWhereLike('no_telepon', $pola)
+                        ->orWhereLike('status_akun', $polaStatus);
 
                     // ID ditampilkan sebagai #PL-001, jadi pencarian "001",
                     // "PL-001", maupun "#PL-001" menemukan pelanggan yang sama.
                     if (preg_match('/\d+/', $search, $cocok) === 1) {
                         $query->orWhereKey((int) $cocok[0]);
+                    }
+
+                    if (preg_match('/^(\d+)(?:\s+booking)?$/i', $search, $cocokBooking) === 1) {
+                        $query->orWhereHas('pemesanan', null, '=', (int) $cocokBooking[1]);
                     }
                 });
             })

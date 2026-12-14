@@ -15,13 +15,11 @@
     $labelTab = [
         'pendapatan' => 'Ringkasan Pendapatan',
         'penyewaan' => 'Histori Penyewaan',
-        'denda' => 'Laporan Denda',
     ];
 
     $placeholder = [
-        'pendapatan' => 'Cari kode sewa / ID transaksi...',
-        'penyewaan' => 'Cari kode sewa / pelanggan...',
-        'denda' => 'Cari ID / pemesanan / jenis...',
+        'pendapatan' => 'Cari tanggal, transaksi, nominal...',
+        'penyewaan' => 'Cari kode, pelanggan, jadwal, status, total...',
     ][$tipeAktif];
 
     $kelasStatusSewa = [
@@ -53,11 +51,35 @@
         <!-- Filter Rentang Tanggal & Search Filter -->
         <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-2">
-                <input type="date" x-model="filter.dari" @change="ubahPeriode()" value="{{ $filters['dari'] }}"
-                       class="bg-zinc-50 border border-zinc-200 text-xs rounded-xl px-3.5 py-2 font-medium text-zinc-700">
+                <div class="relative w-36">
+                    <input type="text" readonly tabindex="-1" aria-hidden="true"
+                           :value="formatTanggal(filter.dari)"
+                           value="{{ \Illuminate\Support\Carbon::parse($filters['dari'])->format('d-m-Y') }}"
+                           class="pointer-events-none w-full bg-zinc-50 border border-zinc-200 text-xs rounded-xl px-3.5 py-2 pr-9 font-medium text-zinc-700">
+                    <input type="date" :value="filter.dari" value="{{ $filters['dari'] }}"
+                           @change="pilihTanggal('dari', $event.target.value)"
+                           aria-label="Tanggal mulai" title="Pilih tanggal mulai (DD-MM-YYYY)"
+                           class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0">
+                    <svg aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+                        <path d="M16 2v4M8 2v4M3 10h18"></path>
+                    </svg>
+                </div>
                 <span class="text-xs text-zinc-400 font-bold">s/d</span>
-                <input type="date" x-model="filter.sampai" @change="ubahPeriode()" value="{{ $filters['sampai'] }}"
-                       class="bg-zinc-50 border border-zinc-200 text-xs rounded-xl px-3.5 py-2 font-medium text-zinc-700">
+                <div class="relative w-36">
+                    <input type="text" readonly tabindex="-1" aria-hidden="true"
+                           :value="formatTanggal(filter.sampai)"
+                           value="{{ \Illuminate\Support\Carbon::parse($filters['sampai'])->format('d-m-Y') }}"
+                           class="pointer-events-none w-full bg-zinc-50 border border-zinc-200 text-xs rounded-xl px-3.5 py-2 pr-9 font-medium text-zinc-700">
+                    <input type="date" :value="filter.sampai" value="{{ $filters['sampai'] }}"
+                           @change="pilihTanggal('sampai', $event.target.value)"
+                           aria-label="Tanggal selesai" title="Pilih tanggal selesai (DD-MM-YYYY)"
+                           class="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0">
+                    <svg aria-hidden="true" class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="17" rx="2"></rect>
+                        <path d="M16 2v4M8 2v4M3 10h18"></path>
+                    </svg>
+                </div>
             </div>
 
             <div class="flex items-center gap-2 relative">
@@ -120,24 +142,24 @@
     @if ($tipeAktif === 'pendapatan')
         <!-- 1. TABEL RINGKASAN PENDAPATAN -->
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="w-full text-left text-xs text-gray-600">
                 <thead>
-                    <tr class="bg-zinc-50/80 text-zinc-400 font-black uppercase text-[10px] tracking-wider border-b border-zinc-100">
+                    <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-100 text-center">
                         <th class="py-5 px-6">Tanggal / Periode</th>
                         <th class="py-5 px-4">Jumlah Transaksi</th>
                         <th class="py-5 px-4">Pendapatan Sewa</th>
                         <th class="py-5 px-4">Pendapatan Denda</th>
-                        <th class="py-5 px-6 text-right">Total Pemasukan</th>
+                        <th class="py-5 px-6">Total Pemasukan</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-zinc-100 font-medium text-zinc-700">
+                <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
                     @forelse ($data as $baris)
-                        <tr class="hover:bg-zinc-50/60 transition">
+                        <tr class="hover:bg-[#F4EFEA]/40 transition">
                             <td class="py-5 px-6 font-bold text-zinc-900">{{ $namaBulan($baris->tanggal) }}</td>
-                            <td class="py-5 px-4">{{ number_format((int) $baris->jumlah_transaksi, 0, ',', '.') }} Transaksi</td>
+                            <td class="py-5 px-4">{{ number_format((int) $baris->jumlah_transaksi, 0, ',', '.') }} transaksi</td>
                             <td class="py-5 px-4 text-zinc-700">{{ $rupiah($baris->pendapatan_sewa) }}</td>
                             <td class="py-5 px-4 {{ (float) $baris->pendapatan_denda > 0 ? 'text-amber-600 font-bold' : 'text-zinc-400' }}">{{ $rupiah($baris->pendapatan_denda) }}</td>
-                            <td class="py-5 px-6 text-right font-black text-zinc-900 text-sm">{{ $rupiah($baris->total) }}</td>
+                            <td class="py-5 px-6 text-right font-black text-zinc-900">{{ $rupiah($baris->total) }}</td>
                         </tr>
                     @empty
                         @include('admin.laporan._kosong', ['kolom' => 5])
@@ -148,29 +170,29 @@
     @elseif ($tipeAktif === 'penyewaan')
         <!-- 2. TABEL HISTORI PENYEWAAN -->
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="w-full text-left text-xs text-gray-600">
                 <thead>
-                    <tr class="bg-zinc-50/80 text-zinc-400 font-black uppercase text-[10px] tracking-wider border-b border-zinc-100">
+                    <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-100 text-center">
                         <th class="py-5 px-6">ID Kode Sewa</th>
                         <th class="py-5 px-4">Nama Pelanggan</th>
                         <th class="py-5 px-4">Durasi Sewa</th>
                         <th class="py-5 px-4">Total Biaya</th>
-                        <th class="py-5 px-6 text-right">Status Sewa</th>
+                        <th class="py-5 px-6">Status Sewa</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-zinc-100 font-medium text-zinc-700">
+                <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
                     @forelse ($data as $sewa)
                         @php
                             $mulai = $sewa->tanggal_mulai->copy()->locale('id');
                             $selesai = $sewa->tanggal_selesai->copy()->locale('id');
                         @endphp
-                        <tr class="hover:bg-zinc-50/60 transition">
+                        <tr class="hover:bg-[#F4EFEA]/40 transition">
                             <td class="py-5 px-6 font-mono font-bold text-zinc-900">{{ $sewa->kode_pemesanan }}</td>
                             <td class="py-5 px-4 font-bold text-zinc-800">{{ $sewa->nama_pelanggan }}</td>
-                            <td class="py-5 px-4 text-zinc-600">{{ $mulai->translatedFormat('d M Y') }} - {{ $selesai->translatedFormat('d M Y') }} ({{ $sewa->lamaSewa() }} Hari)</td>
+                            <td class="py-5 px-4 text-zinc-600">{{ $mulai->translatedFormat('d M Y') }} - {{ $selesai->translatedFormat('d M Y') }} ({{ $sewa->lamaSewa() }} hari)</td>
                             <td class="py-5 px-4 font-bold text-zinc-900">{{ $rupiah($sewa->total_biaya) }}</td>
                             <td class="py-5 px-6 text-right">
-                                <span class="inline-flex items-center px-3 py-1 rounded-full border text-[10px] font-extrabold {{ $kelasStatusSewa[$sewa->status] ?? 'bg-zinc-100 text-zinc-700 border-zinc-200' }}">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-extrabold {{ $kelasStatusSewa[$sewa->status] ?? 'bg-zinc-100 text-zinc-700 border-zinc-200' }}">
                                     {{ \App\Http\Controllers\Admin\PemesananController::LABEL_STATUS[$sewa->status] ?? $sewa->status }}
                                 </span>
                             </td>
@@ -184,17 +206,17 @@
     @else
         <!-- 3. TABEL LAPORAN DENDA -->
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs">
+            <table class="w-full text-left text-xs text-gray-600">
                 <thead>
-                    <tr class="bg-zinc-50/80 text-zinc-400 font-black uppercase text-[10px] tracking-wider border-b border-zinc-100">
+                    <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-100 text-center">
                         <th class="py-5 px-6">Ref Denda ID</th>
                         <th class="py-5 px-4">Jenis Denda</th>
                         <th class="py-5 px-4">Rincian Keterangan</th>
                         <th class="py-5 px-4">Total Denda</th>
-                        <th class="py-5 px-6 text-right">Status Pelunasan</th>
+                        <th class="py-5 px-6">Status Pelunasan</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-zinc-100 font-medium text-zinc-700">
+                <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
                     @forelse ($data as $denda)
                         @php
                             $kelasJenis = match ($denda->jenis_denda) {
@@ -204,18 +226,18 @@
                                 default => 'bg-zinc-100 text-zinc-700',
                             };
                         @endphp
-                        <tr class="hover:bg-zinc-50/60 transition">
+                        <tr class="hover:bg-[#F4EFEA]/40 transition">
                             <td class="py-5 px-6 font-mono font-bold text-zinc-900">#DND-{{ str_pad((string) $denda->id, 2, '0', STR_PAD_LEFT) }}</td>
                             <td class="py-5 px-4">
-                                <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold capitalize {{ $kelasJenis }}">
-                                    {{ str_replace('_', ' ', $denda->jenis_denda) }}
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold {{ $kelasJenis }}">
+                                    {{ ucfirst(str_replace('_', ' ', $denda->jenis_denda)) }}
                                 </span>
                             </td>
                             <td class="py-5 px-4 text-zinc-600">Pemesanan #{{ $denda->pemesanan_id }} · Pengembalian #{{ $denda->pengembalian_id }}</td>
                             <td class="py-5 px-4 font-bold text-zinc-900">{{ $rupiah($denda->jumlah_denda) }}</td>
                             <td class="py-5 px-6 text-right">
-                                <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-extrabold capitalize {{ $denda->status === 'lunas' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">
-                                    {{ $denda->status === 'lunas' ? 'Lunas' : 'Belum Dibayar' }}
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-extrabold {{ $denda->status === 'lunas' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' }}">
+                                    {{ $denda->status === 'lunas' ? 'Lunas' : 'Belum dibayar' }}
                                 </span>
                             </td>
                         </tr>

@@ -29,6 +29,7 @@ class UpdatePelangganRequest extends FormRequest
                 Rule::unique(User::class)->ignore($pelanggan),
             ],
             'no_telepon' => ['nullable', 'string', 'max:30'],
+            'status_akun' => ['sometimes', 'required', 'string', Rule::in(['aktif', 'nonaktif'])],
         ];
     }
 
@@ -41,6 +42,7 @@ class UpdatePelangganRequest extends FormRequest
             'name' => 'nama',
             'email' => 'email',
             'no_telepon' => 'nomor telepon',
+            'status_akun' => 'status akun',
         ];
     }
 }

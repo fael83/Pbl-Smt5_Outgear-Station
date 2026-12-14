@@ -5,7 +5,7 @@
     halamanPeralatan.muatTabel(), sehingga pencarian/filter/pagination tidak
     perlu memuat ulang seluruh halaman.
 --}}
-<div class="bg-white rounded-2xl border border-zinc-200/80 shadow-sm overflow-hidden">
+<div class="bg-white rounded-2xl border border-zinc-200/80 shadow-sm">
     <!-- Header Action Board (Kaca Pembesar & Icon Filter seperti di Verifikasi) -->
     <div class="p-5 border-b border-zinc-100 flex items-center justify-between gap-4">
         <div class="flex items-center gap-3">
@@ -26,7 +26,7 @@
                        x-model="cari"
                        @input.debounce.350ms="muatTabel()"
                        @keydown.enter.prevent="muatTabel()"
-                       placeholder="Cari nama alat / merk..." 
+                       placeholder="Cari alat, kategori, tarif, stok..."
                        class="bg-zinc-100 border border-zinc-300 text-xs rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-portal-orange w-48 sm:w-64">
                 <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
             </div>
@@ -97,7 +97,7 @@
 
     <div class="overflow-x-auto">
         <table class="w-full text-left text-xs text-gray-600">
-            <thead class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold">
+            <thead class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold text-center">
                 <tr>
                     <th class="p-3.5 whitespace-nowrap">Peralatan</th>
                     <th class="p-3.5 whitespace-nowrap">ID Alat</th>
@@ -106,7 +106,7 @@
                     <th class="p-3.5 whitespace-nowrap">Nilai Pengganti</th>
                     <th class="p-3.5 whitespace-nowrap">Stok</th>
                     <th class="p-3.5 text-center whitespace-nowrap">Status</th>
-                    <th class="p-3.5 text-right whitespace-nowrap">Aksi</th>
+                    <th class="p-3.5 whitespace-nowrap">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-100">

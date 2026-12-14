@@ -188,54 +188,75 @@
 {{-- ALAT PALING SERING DISEWA --}}
 <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-6">
 
-    <div class="mb-5">
-        <h3 class="font-bold text-zinc-900 text-base">
-            Alat Paling Sering Disewa
-        </h3>
-        <p class="text-xs text-zinc-500 mt-0.5">
-            Lima alat dengan total kuantitas penyewaan tertinggi.
-        </p>
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <h3 class="font-bold text-zinc-900 text-base">
+                Alat Paling Sering Disewa
+            </h3>
+            <p class="text-xs text-zinc-500 mt-0.5">
+                Lima alat dengan total kuantitas penyewaan tertinggi.
+            </p>
+        </div>
     </div>
 
-    @forelse ($alatPalingSeringDisewa as $index => $alat)
-        <div class="mb-5 last:mb-0">
+    @if ($alatPalingSeringDisewa->isNotEmpty())
+        @php
+            $maxDisewa = $alatPalingSeringDisewa->first()->total_disewa;
+        @endphp
 
-            <div class="flex items-center justify-between gap-3 mb-2">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-8 h-8 flex items-center justify-center rounded-lg bg-orange-50 text-orange-700 text-sm font-bold flex-shrink-0">
-                        {{ $index + 1 }}
-                    </span>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+            @foreach ($alatPalingSeringDisewa as $index => $alat)
+                @php
+                    $persen = $maxDisewa > 0 ? ($alat->total_disewa / $maxDisewa) * 100 : 0;
+                    $isTop = $index === 0;
+                @endphp
 
-                    <span class="text-sm font-semibold text-zinc-800">
-                        {{ $alat->nama }}
-                    </span>
+                <div class="flex flex-col justify-between rounded-xl border p-4 transition {{ $isTop ? 'bg-orange-50/70 border-orange-200/80' : 'bg-zinc-50/70 border-zinc-200/70 hover:border-zinc-300' }}">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-md text-xs font-bold {{ $isTop ? 'bg-orange-500 text-white' : 'bg-zinc-200/80 text-zinc-600' }}">
+                                #{{ $index + 1 }}
+                            </span>
+
+                            @if ($isTop)
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-orange-600">
+                                    Terlaris
+                                </span>
+                            @endif
+                        </div>
+
+                        <p class="text-sm font-semibold text-zinc-800 line-clamp-2 min-h-[2.5rem]" title="{{ $alat->nama }}">
+                            {{ $alat->nama }}
+                        </p>
+                    </div>
+
+                    <div class="mt-4">
+                        <div class="flex items-baseline gap-1 mb-2">
+                            <span class="text-2xl font-extrabold {{ $isTop ? 'text-orange-600' : 'text-zinc-900' }}">
+                                {{ number_format($alat->total_disewa, 0, ',', '.') }}
+                            </span>
+                            <span class="text-xs font-medium text-zinc-500">unit</span>
+                        </div>
+
+                        <div class="h-1.5 w-full bg-zinc-200/70 rounded-full overflow-hidden">
+                            <div
+                                class="h-full rounded-full {{ $isTop ? 'bg-orange-500' : 'bg-orange-400/80' }}"
+                                style="width: {{ $persen }}%">
+                            </div>
+                        </div>
+                    </div>
                 </div>
-
-                <span class="text-sm font-bold text-zinc-700 whitespace-nowrap">
-                    {{ number_format($alat->total_disewa, 0, ',', '.') }} unit
-                </span>
-            </div>
-
-            <div class="h-2 w-full bg-zinc-100 rounded-full overflow-hidden">
-                <div
-                    class="h-full bg-orange-400 rounded-full"
-                    style="width: {{ $alatPalingSeringDisewa->first()->total_disewa > 0
-                        ? ($alat->total_disewa / $alatPalingSeringDisewa->first()->total_disewa) * 100
-                        : 0 }}%">
-                </div>
-            </div>
-
+            @endforeach
         </div>
-    @empty
-        <div class="py-6 text-center">
+    @else
+        <div class="py-8 text-center rounded-xl border border-dashed border-zinc-200 bg-zinc-50/50">
             <p class="text-sm text-zinc-500">
                 Belum ada data penyewaan alat.
             </p>
         </div>
-    @endforelse
+    @endif
 
 </div>
-    
 
 {{-- PERLU PERHATIAN --}}
 <div class="mt-6 rounded-xl border border-gray-200 bg-white p-5">
@@ -561,26 +582,4 @@
         </div>
     </div>
 
-    {{-- Pemesanan Selesai --}}
-    <div class="bg-white rounded-2xl border border-zinc-200/80 shadow-sm p-5 flex items-center justify-between gap-4">
-        <div>
-            <h3 class="font-bold text-zinc-900 text-base">
-                Pemesanan Selesai
-            </h3>
-            <p class="text-xs text-zinc-500 mt-0.5">
-                Total pemesanan yang telah selesai.
-            </p>
-        </div>
-
-        <div class="rounded-xl bg-emerald-50 border border-emerald-100 px-4 py-3 text-right">
-            <p class="text-2xl font-black text-emerald-700">
-                {{ number_format($ringkasan['pemesanan_selesai'], 0, ',', '.') }}
-            </p>
-            <p class="text-[11px] font-semibold text-emerald-700">
-                Transaksi
-            </p>
-        </div>
-    </div>
-
-</div>
 @endsection

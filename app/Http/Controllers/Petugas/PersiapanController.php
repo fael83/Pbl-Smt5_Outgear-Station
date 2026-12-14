@@ -20,9 +20,10 @@ class PersiapanController extends Controller
         $query = SerahTerima::with(['pemesanan.pelanggan', 'petugas']);
 
         if (!empty($filters['search'])) {
-            $query->where(function($q) use ($filters) {
-                $q->where('nama_ktp', 'ilike', '%' . $filters['search'] . '%')
-                  ->orWhere('nomor_ktp', 'ilike', '%' . $filters['search'] . '%');
+            $keyword = '%' . strtolower($filters['search']) . '%';
+            $query->where(function ($q) use ($keyword) {
+                $q->whereRaw('LOWER(nama_ktp) LIKE ?', [$keyword])
+                  ->orWhereRaw('LOWER(nomor_ktp) LIKE ?', [$keyword]);
             });
         }
 
@@ -34,11 +35,13 @@ class PersiapanController extends Controller
 
         $ringkasan = [
             'total_agenda' => SerahTerima::count(),
-            'siap_diserahkan' => SerahTerima::where('status_serah_terima', 'diambil')->count(), // <-- Diubah jadi 'diambil'
+            'siap_diserahkan' => SerahTerima::where('status_serah_terima', 'diambil')->count(),
             'sudah_dikembalikan' => SerahTerima::where('status_serah_terima', 'dikembalikan')->count(),
         ];
 
-        return view('petugas.persiapan', compact('daftarPersiapan', 'filters', 'ringkasan'));
+        $agenda = app(\App\Services\AgendaGudang::class)->serahTerima();
+
+        return view('petugas.persiapan', compact('daftarPersiapan', 'filters', 'ringkasan', 'agenda'));
     }
 
     public function tabel(Request $request)
@@ -52,9 +55,10 @@ class PersiapanController extends Controller
         $query = SerahTerima::with(['pemesanan.pelanggan', 'petugas']);
 
         if (!empty($filters['search'])) {
-            $query->where(function($q) use ($filters) {
-                $q->where('nama_ktp', 'ilike', '%' . $filters['search'] . '%')
-                  ->orWhere('nomor_ktp', 'ilike', '%' . $filters['search'] . '%');
+            $keyword = '%' . strtolower($filters['search']) . '%';
+            $query->where(function ($q) use ($keyword) {
+                $q->whereRaw('LOWER(nama_ktp) LIKE ?', [$keyword])
+                  ->orWhereRaw('LOWER(nomor_ktp) LIKE ?', [$keyword]);
             });
         }
 
@@ -83,7 +87,7 @@ class PersiapanController extends Controller
 
         $ringkasan = [
             'total_agenda' => SerahTerima::count(),
-            'siap_diserahkan' => SerahTerima::where('status_serah_terima', 'diambil')->count(), // <-- Diubah jadi 'diambil'
+            'siap_diserahkan' => SerahTerima::where('status_serah_terima', 'diambil')->count(),
             'sudah_dikembalikan' => SerahTerima::where('status_serah_terima', 'dikembalikan')->count(),
         ];
 

@@ -40,23 +40,23 @@
             items: {{ Js::from($dataPelanggan) }},
             filters: {{ Js::from($filterAwal) }},
             ringkasan: {{ Js::from($ringkasan) }},
-            modalTerbuka: {{ $errors->hasAny(['name', 'email', 'no_telepon', 'password']) ? 'true' : 'false' }},
+            modalTerbuka: {{ $errors->hasAny(['name', 'email', 'no_telepon', 'password', 'status_akun']) ? 'true' : 'false' }},
             formMode: {{ Js::from(old('form_mode', 'create')) }},
             oldValues: {{ Js::from([
                 'id' => old('pelanggan_id'),
                 'name' => old('name', ''),
                 'email' => old('email', ''),
                 'no_telepon' => old('no_telepon', ''),
+                'status_akun' => old('status_akun', 'aktif'),
             ]) }}
          })">
 
         <!-- Judul & Aksi -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-black font-heading text-[#1A2024] tracking-tight">Data Pelanggan</h1>
+                <h1 class="text-2xl font-black text-[#1A2024] tracking-tight">Data Pelanggan</h1>
                 <p class="text-xs text-gray-500 mt-1 max-w-2xl">
-                    Daftar akun pelanggan OutGear Station beserta status akun dan jumlah booking.
-                    Semua angka di halaman ini dibaca langsung dari database.
+                    Kelola data pelanggan, status akun, dan riwayat penyewaan.
                 </p>
             </div>
             <div class="flex items-center gap-2">
@@ -67,71 +67,50 @@
             </div>
         </div>
 
-        @if (session('success'))
-            <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700">
-                {{ session('success') }}
-            </div>
-        @endif
-        @if (session('error'))
-            <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-semibold text-red-700">
-                {{ session('error') }}
-            </div>
-        @endif
-
         <!-- Kartu Statistik (dihitung dari tabel users) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <p class="text-3xl font-black font-heading text-[#1A2024]"
-                           x-text="ringkasanData.total_pelanggan">{{ $ringkasan['total_pelanggan'] }}</p>
-                        <p class="text-[11px] font-semibold text-gray-400 mt-1">Total Pelanggan</p>
-                    </div>
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 border border-gray-200 whitespace-nowrap">
-                        +<span x-text="ringkasanData.pelanggan_baru">{{ $ringkasan['pelanggan_baru'] }}</span> bulan ini
-                    </span>
+            <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Total Pelanggan</span>
+                <div class="my-2">
+                    <p class="text-3xl font-black font-heading text-[#1A2024]"
+                       x-text="ringkasanData.total_pelanggan">{{ $ringkasan['total_pelanggan'] }}</p>
+                </div>
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
+                    +<span x-text="ringkasanData.pelanggan_baru">{{ $ringkasan['pelanggan_baru'] }}</span> pelanggan bulan ini
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <p class="text-3xl font-black font-heading text-emerald-600"
-                           x-text="ringkasanData.pelanggan_aktif">{{ $ringkasan['pelanggan_aktif'] }}</p>
-                        <p class="text-[11px] font-semibold text-gray-400 mt-1">Akun Aktif</p>
-                    </div>
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap"
-                          x-text="rasio(ringkasanData.pelanggan_aktif, ringkasanData.total_pelanggan) + '% aktif'">
-                        {{ $ringkasan['total_pelanggan'] > 0 ? round($ringkasan['pelanggan_aktif'] / $ringkasan['total_pelanggan'] * 100, 1) : 0 }}% aktif
-                    </span>
+            <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Akun Aktif</span>
+                <div class="my-2">
+                    <p class="text-3xl font-black font-heading text-emerald-600"
+                       x-text="ringkasanData.pelanggan_aktif">{{ $ringkasan['pelanggan_aktif'] }}</p>
+                </div>
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100"
+                     x-text="rasio(ringkasanData.pelanggan_aktif, ringkasanData.total_pelanggan) + '% aktif'">
+                    {{ $ringkasan['total_pelanggan'] > 0 ? round($ringkasan['pelanggan_aktif'] / $ringkasan['total_pelanggan'] * 100, 1) : 0 }}% aktif
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <p class="text-3xl font-black font-heading text-[#D86B43]"
-                           x-text="ringkasanData.pelanggan_nonaktif">{{ $ringkasan['pelanggan_nonaktif'] }}</p>
-                        <p class="text-[11px] font-semibold text-gray-400 mt-1">Akun Nonaktif</p>
-                    </div>
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-red-50 text-red-600 border border-red-200 whitespace-nowrap"
-                          x-text="rasio(ringkasanData.pelanggan_nonaktif, ringkasanData.total_pelanggan) + '% dari total'">
-                        {{ $ringkasan['total_pelanggan'] > 0 ? round($ringkasan['pelanggan_nonaktif'] / $ringkasan['total_pelanggan'] * 100, 1) : 0 }}% dari total
-                    </span>
+            <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Akun Nonaktif</span>
+                <div class="my-2">
+                    <p class="text-3xl font-black font-heading text-[#D86B43]"
+                       x-text="ringkasanData.pelanggan_nonaktif">{{ $ringkasan['pelanggan_nonaktif'] }}</p>
+                </div>
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100"
+                     x-text="rasio(ringkasanData.pelanggan_nonaktif, ringkasanData.total_pelanggan) + '% dari total'">
+                    {{ $ringkasan['total_pelanggan'] > 0 ? round($ringkasan['pelanggan_nonaktif'] / $ringkasan['total_pelanggan'] * 100, 1) : 0 }}% dari total
                 </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
-                <div class="flex items-start justify-between gap-3">
-                    <div>
-                        <p class="text-3xl font-black font-heading text-[#15AEEA]"
-                           x-text="ringkasanData.pelanggan_baru">{{ $ringkasan['pelanggan_baru'] }}</p>
-                        <p class="text-[11px] font-semibold text-gray-400 mt-1">Pelanggan Baru</p>
-                    </div>
-                    <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-200 whitespace-nowrap">
-                        Bulan berjalan
-                    </span>
+            <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Pelanggan Baru</span>
+                <div class="my-2">
+                    <p class="text-3xl font-black font-heading text-[#15AEEA]"
+                       x-text="ringkasanData.pelanggan_baru">{{ $ringkasan['pelanggan_baru'] }}</p>
                 </div>
+                <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">Bulan berjalan</div>
             </div>
         </div>
 
@@ -144,25 +123,27 @@
         </div>
 
         <!-- Form pelanggan baru -->
-        <div x-cloak x-show="modalTerbuka" x-transition.opacity
-             class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1A2024]/50 p-4 md:p-8"
-             @keydown.escape.window="modalTerbuka = false">
-            <div class="w-full max-w-xl rounded-2xl bg-white shadow-xl" @click.outside="modalTerbuka = false">
-                <div class="flex items-start justify-between gap-4 border-b border-gray-100 p-5">
-                    <div>
-                        <h2 class="text-lg font-bold text-[#1A2024]"
-                            x-text="formMode === 'edit' ? 'Edit Pelanggan' : 'Tambah Pelanggan'">Tambah Pelanggan</h2>
-                        <p class="mt-0.5 text-xs text-gray-500"
-                           x-text="formMode === 'edit' ? 'Perbarui data akun pelanggan.' : 'Buat akun pelanggan baru yang tersimpan di database.'">
-                            Buat akun pelanggan baru yang tersimpan di database.
-                        </p>
+        <template x-teleport="body">
+            <div x-cloak x-show="modalTerbuka" x-transition.opacity
+                 class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#1A2024]/50 p-4 backdrop-blur-[2px] sm:p-6"
+                 @keydown.escape.window="modalTerbuka = false">
+                <div class="flex max-h-[calc(100vh-2rem)] w-full max-w-xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl sm:max-h-[calc(100vh-3rem)]"
+                     @click.outside="modalTerbuka = false">
+                    <div class="flex shrink-0 items-start justify-between gap-4 border-b border-gray-100 p-5 sm:p-6">
+                        <div>
+                            <h2 class="text-lg font-bold text-[#1A2024]"
+                                x-text="formMode === 'edit' ? 'Edit Pelanggan' : 'Tambah Pelanggan'">Tambah Pelanggan</h2>
+                            <p class="mt-0.5 text-xs text-gray-500"
+                               x-text="formMode === 'edit' ? 'Perbarui data akun pelanggan.' : 'Buat akun pelanggan baru.'">
+                                Buat akun pelanggan baru.
+                            </p>
+                        </div>
+                        <button type="button" @click="modalTerbuka = false"
+                                class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-500 transition hover:bg-gray-200"
+                                aria-label="Tutup form">✕</button>
                     </div>
-                    <button type="button" @click="modalTerbuka = false"
-                            class="h-8 w-8 rounded-lg bg-gray-100 text-gray-500 transition hover:bg-gray-200"
-                            aria-label="Tutup form">✕</button>
-                </div>
 
-                <form method="POST" action="{{ route('admin.pelanggan.store') }}" x-bind:action="formAction" class="space-y-4 p-5">
+                    <form method="POST" action="{{ route('admin.pelanggan.store') }}" x-bind:action="formAction" class="min-h-0 space-y-4 overflow-y-auto p-5 sm:p-6">
                     @csrf
                     <input type="hidden" name="_method" value="PUT" x-bind:disabled="formMode !== 'edit'">
                     <input type="hidden" name="form_mode" x-bind:value="formMode">
@@ -205,6 +186,19 @@
                             @enderror
                         </div>
 
+                        <div x-show="formMode === 'edit'" class="md:col-span-2">
+                            <label for="status_akun" class="mb-1 block text-xs font-semibold text-[#1A2024]">Status akun</label>
+                            <select id="status_akun" name="status_akun" x-model="nilaiForm.status_akun"
+                                    x-bind:disabled="formMode !== 'edit'" required
+                                    class="w-full rounded-xl border border-gray-200 bg-[#F4EFEA]/60 px-4 py-2.5 text-xs text-[#1A2024] focus:ring-2 focus:ring-[#15AEEA]">
+                                <option value="aktif">Aktif</option>
+                                <option value="nonaktif">Nonaktif</option>
+                            </select>
+                            @error('status_akun')
+                                <p class="mt-1 text-[10px] text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+
                         <div x-show="formMode === 'create'">
                             <label for="password" class="mb-1 block text-xs font-semibold text-[#1A2024]">Kata sandi</label>
                             <input id="password" name="password" type="password" required minlength="8" x-bind:disabled="formMode === 'edit'" autocomplete="new-password"
@@ -221,16 +215,17 @@
                         </div>
                     </div>
 
-                    <div class="flex justify-end gap-2 border-t border-gray-100 pt-4">
+                        <div class="sticky bottom-0 flex justify-end gap-2 border-t border-gray-100 bg-white pt-4">
                         <button type="button" @click="modalTerbuka = false"
                                 class="rounded-xl bg-gray-100 px-4 py-2.5 text-xs font-semibold text-[#1A2024] transition hover:bg-gray-200">Batal</button>
                         <button type="submit"
                                 class="rounded-xl bg-[#D86B43] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#D86B43]/90"
                                 x-text="formMode === 'edit' ? 'Simpan Perubahan' : 'Simpan Pelanggan'">Simpan Pelanggan</button>
-                    </div>
-                </form>
+                        </div>
+                    </form>
+                </div>
             </div>
-        </div>
+        </template>
 
         @include('partials.status-muat')
     </div>

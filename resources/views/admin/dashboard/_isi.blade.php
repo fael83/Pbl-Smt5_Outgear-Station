@@ -56,11 +56,11 @@
                         <div class="my-2">
                             <div class="text-3xl font-black font-heading text-blue-700 tracking-tight">{{ number_format($statistik['booking_aktif'], 0, ',', '.') }}</div>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] pt-2 border-t border-zinc-100">
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
                             @if ($statistik['ambil_hari_ini'] > 0)
-                                <span class="text-emerald-600 font-bold">{{ $statistik['ambil_hari_ini'] }} ambil hari ini</span>
+                                {{ $statistik['ambil_hari_ini'] }} jadwal ambil hari ini
                             @else
-                                <span class="text-zinc-400 font-medium">Tidak ada jadwal ambil hari ini</span>
+                                Tidak ada jadwal ambil hari ini
                             @endif
                         </div>
                     </div>
@@ -71,23 +71,23 @@
                         <div class="my-2">
                             <div class="text-3xl font-black text-amber-600 tracking-tight"><span class="font-heading">{{ number_format($statistik['perlu_verifikasi'], 0, ',', '.') }}</span> <span class="text-xs font-semibold font-sans text-zinc-400">pembayaran</span></div>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] pt-2 border-t border-zinc-100">
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
                             @if ($statistik['perlu_verifikasi'] > 0)
-                                <span class="text-amber-600 font-bold">Menunggu Validasi</span>
+                                Menunggu validasi
                             @else
-                                <span class="text-zinc-400 font-medium">Tidak ada antrean</span>
+                                Tidak ada antrean
                             @endif
                         </div>
                     </div>
 
-                    <!-- Kartu 3: Pendapatan Hari Ini -->
+                    <!-- Kartu 3: Pendapatan Bulan Ini -->
                     <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Pendapatan Hari Ini</span>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400">Pendapatan Bulan Ini</span>
                         <div class="my-2">
-                            <div class="text-2xl font-black text-emerald-600 tracking-tight">Rp <span class="font-heading">{{ number_format($statistik['pendapatan_hari_ini'], 0, ',', '.') }}</span></div>
+                            <div class="text-2xl font-black text-emerald-600 tracking-tight">Rp <span class="font-heading">{{ number_format($statistik['pendapatan_bulan_ini'], 0, ',', '.') }}</span></div>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] pt-2 border-t border-zinc-100">
-                            <span class="text-zinc-400 font-medium">{{ $statistik['transaksi_hari_ini'] }} transaksi berhasil</span>
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100">
+                            {{ $statistik['transaksi_bulan_ini'] }} transaksi berhasil
                         </div>
                     </div>
 
@@ -97,11 +97,11 @@
                         <div class="my-2">
                             <div class="text-3xl font-black text-rose-600 tracking-tight"><span class="font-heading">{{ number_format($statistik['stok_kritis'], 0, ',', '.') }}</span> <span class="text-xs font-semibold font-sans text-zinc-400">item</span></div>
                         </div>
-                        <div class="flex items-center justify-between text-[11px] pt-2 border-t border-zinc-100" title="Stok tersedia kurang dari atau sama dengan {{ $statistik['batas_kritis_persen'] }}% dari stok total">
+                        <div class="flex min-h-8 items-center text-[11px] text-zinc-400 font-medium pt-2 border-t border-zinc-100" title="Stok tersedia kurang dari atau sama dengan {{ $statistik['batas_kritis_persen'] }}% dari stok total">
                             @if ($statistik['stok_kritis'] > 0)
-                                <span class="text-rose-600 font-bold">Menipis / Habis</span>
+                                Menipis atau habis
                             @else
-                                <span class="text-zinc-400 font-medium">Semua stok aman</span>
+                                Semua stok aman
                             @endif
                         </div>
                     </div>
@@ -135,14 +135,23 @@
 
                                 // Baris tabel setelah pencarian & filter status diterapkan.
                                 get filteredRows() {
-                                    const q = this.search.toLowerCase().trim();
+                                    const normalisasi = (nilai) => String(nilai ?? '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+                                    const q = normalisasi(this.search);
+                                    const angkaCari = q.replace(/\D+/g, '');
 
                                     return this.bookings.filter(item => {
                                         const matchStatus = this.selectedFilter === 'semua' || item.status === this.selectedFilter;
-                                        const matchSearch = q === ''
-                                            || item.pelanggan.toLowerCase().includes(q)
-                                            || item.kode.toLowerCase().includes(q)
-                                            || item.label_status.toLowerCase().includes(q);
+                                        const status = normalisasi(item.status);
+                                        const matchSearch = q === '' || [
+                                            item.pelanggan,
+                                            item.kode,
+                                            item.jadwal,
+                                            item.total,
+                                            item.label_status,
+                                            status,
+                                        ].some(nilai => normalisasi(nilai).includes(q)
+                                            || (angkaCari !== '' && String(nilai ?? '').replace(/\D+/g, '').includes(angkaCari)))
+                                            || (q === 'pending' && status === 'menunggu pembayaran');
 
                                         return matchStatus && matchSearch;
                                     });
@@ -181,7 +190,7 @@
                                         <input id="dashboardBookingSearch" 
                                                type="text" 
                                                x-model="search"
-                                               placeholder="Cari pelanggan / status..." 
+                                               placeholder="Cari pelanggan, jadwal, status, total..."
                                                class="bg-zinc-100 border border-zinc-300 text-xs rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-portal-orange w-44 sm:w-56">
                                         <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                                     </div>
@@ -227,19 +236,19 @@
                             </div>
 
                             <div class="min-h-[22rem] overflow-x-auto">
-                                <table class="w-full text-left text-xs">
+                                <table class="w-full text-left text-xs text-gray-600">
                                     <thead>
-                                        <tr class="bg-zinc-50/70 text-zinc-400 font-semibold uppercase text-[10px] tracking-wider border-b border-zinc-100">
+                                        <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-100 text-center">
                                             <th class="py-3 px-5">Pelanggan</th>
                                             <th class="py-3 px-4">Jadwal Sewa</th>
                                             <th class="py-3 px-4">Status</th>
                                             <th class="py-3 px-4">Total</th>
-                                            <th class="py-3 px-5 text-right">Aksi</th>
+                                            <th class="py-3 px-5">Aksi</th>
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-zinc-100">
                                         <template x-for="item in filteredRows" :key="item.kode">
-                                            <tr class="hover:bg-zinc-50/50 transition">
+                                            <tr class="hover:bg-[#F4EFEA]/40 transition">
                                                 <td class="py-3.5 px-5">
                                                     <div class="flex items-center gap-3">
                                                         <div class="w-8 h-8 rounded-full font-bold flex items-center justify-center text-[11px] flex-shrink-0"
@@ -276,17 +285,18 @@
                                 </table>
                             </div>
                         </div>
+                        
 
                         <!-- VERIFIKASI PEMBAYARAN CEPAT -->
                         <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm space-y-4">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2.5">
-                                    <h3 class="font-bold text-zinc-900 text-sm">Verifikasi Pembayaran</h3>
+                                    <h3 class="font-bold text-zinc-900 text-sm">Pembayaran</h3>
                                     @if ($statistik['perlu_verifikasi'] > 0)
                                         <span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2 py-0.5 rounded-full">{{ $statistik['perlu_verifikasi'] }} Menunggu</span>
                                     @endif
                                 </div>
-                                <a href="/admin/pembayaran" class="text-xs font-semibold text-portal-orange hover:underline">
+                                <a href="{{ route('admin.pembayaran.index') }}" class="text-xs font-semibold text-portal-orange hover:underline">
                                     Kelola Semua →
                                 </a>
                             </div>
@@ -299,7 +309,7 @@
                                                 <div class="font-semibold text-zinc-900 text-xs truncate">{{ $antrean['pelanggan'] }}</div>
                                                 <div class="text-[11px] text-zinc-400 mt-0.5">{{ $antrean['jenis'] }} • {{ $antrean['metode'] }} • <span class="font-bold text-zinc-900">Rp {{ number_format($antrean['jumlah'], 0, ',', '.') }}</span></div>
                                             </div>
-                                            <a href="/admin/pembayaran" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold py-1.5 px-3 rounded-lg shadow-sm transition">
+                                            <a href="{{ route('admin.pembayaran.index') }}" class="flex-shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold py-1.5 px-3 rounded-lg shadow-sm transition">
                                                 Tinjau
                                             </a>
                                         </div>
@@ -329,15 +339,33 @@
                             <!-- Donut (SVG, dihitung dari stok di database) -->
                             <div class="my-auto py-6 flex flex-col items-center justify-center">
                                 @if ($inventaris['total'] > 0)
-                                    <div class="relative flex items-center justify-center">
+                                    <div class="relative flex items-center justify-center"
+                                         x-data="{ segmenAktif: null }"
+                                         @mouseleave="segmenAktif = null">
+                                        <div x-cloak x-show="segmenAktif"
+                                             role="status"
+                                             aria-live="polite"
+                                             class="absolute left-1/2 top-0 z-10 flex -translate-x-1/2 -translate-y-full items-center gap-2 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-zinc-800 shadow-md pointer-events-none">
+                                            <span class="h-2 w-2 rounded-full"
+                                                  :style="segmenAktif ? `background-color: ${segmenAktif.warna}` : ''"></span>
+                                            <span x-text="segmenAktif ? `${segmenAktif.label}: ${Number(segmenAktif.nilai).toLocaleString('id-ID')} unit` : ''"></span>
+                                        </div>
                                         <svg class="w-44 h-44 -rotate-90" viewBox="0 0 40 40" role="img" aria-label="Komposisi stok alat">
                                             <circle cx="20" cy="20" r="15.9155" fill="none" stroke="#F4F4F5" stroke-width="4.2"></circle>
                                             @foreach ($inventaris['segmen'] as $segmen)
                                                 <circle cx="20" cy="20" r="15.9155" fill="none"
                                                         stroke="{{ $segmen['warna'] }}" stroke-width="4.2"
                                                         stroke-dasharray="{{ $segmen['persen'] }} {{ round(100 - $segmen['persen'], 2) }}"
-                                                        stroke-dashoffset="-{{ $segmen['geser'] }}">
-                                                    <title>{{ $segmen['label'] }}: {{ $segmen['nilai'] }} unit</title>
+                                                        stroke-dashoffset="-{{ $segmen['geser'] }}"
+                                                        pointer-events="stroke"
+                                                        data-label="{{ $segmen['label'] }}"
+                                                        data-nilai="{{ $segmen['nilai'] }}"
+                                                        data-warna="{{ $segmen['warna'] }}"
+                                                        aria-label="{{ $segmen['label'] }}: {{ $segmen['nilai'] }} unit"
+                                                        tabindex="0"
+                                                        @pointerover="segmenAktif = { label: $el.dataset.label, nilai: $el.dataset.nilai, warna: $el.dataset.warna }"
+                                                        @focus="segmenAktif = { label: $el.dataset.label, nilai: $el.dataset.nilai, warna: $el.dataset.warna }"
+                                                        @blur="segmenAktif = null">
                                                 </circle>
                                             @endforeach
                                         </svg>

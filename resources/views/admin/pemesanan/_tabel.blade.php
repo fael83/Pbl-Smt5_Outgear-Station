@@ -49,7 +49,7 @@
                            x-model="cari"
                            @input.debounce.350ms="muatTabel()"
                            @keydown.enter.prevent="muatTabel()"
-                           placeholder="Cari ID / pelanggan / alat..."
+                           placeholder="Cari ID, pelanggan, item, jadwal, total..."
                            class="bg-zinc-100 border border-zinc-300 text-xs rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-portal-orange w-48 sm:w-64">
                     <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                 </div>
@@ -105,19 +105,19 @@
 
                     <!-- TABEL PEMESANAN -->
                     <div class="overflow-x-auto">
-                        <table class="w-full text-center text-xs align-middle">
+                        <table class="w-full text-center text-xs text-gray-600 align-middle">
                             <thead>
-                                <tr class="text-zinc-400 font-bold border-b border-zinc-100 bg-zinc-50/50">
-                                    <th class="p-4 uppercase align-middle text-center">ID BOOKING</th>
-                                    <th class="p-4 uppercase align-middle text-center">PELANGGAN</th>
-                                    <th class="p-4 uppercase align-middle text-center">ITEM SEWA</th>
-                                    <th class="p-4 uppercase align-middle text-center">JADWAL SEWA</th>
-                                    <th class="p-4 uppercase align-middle text-center">TOTAL</th>
-                                    <th class="p-4 uppercase align-middle text-center">STATUS</th>
-                                    <th class="p-4 uppercase align-middle text-center">AKSI</th>
+                                <tr class="text-[#1A2024] font-semibold border-b border-zinc-100 bg-[#F4EFEA]/60 text-center">
+                                    <th class="p-4 align-middle text-center">ID Booking</th>
+                                    <th class="p-4 align-middle text-center">Pelanggan</th>
+                                    <th class="p-4 align-middle text-center">Item Sewa</th>
+                                    <th class="p-4 align-middle text-center">Jadwal Sewa</th>
+                                    <th class="p-4 align-middle text-center">Total</th>
+                                    <th class="p-4 align-middle text-center">Status</th>
+                                    <th class="p-4 align-middle text-center">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-zinc-100 font-medium text-zinc-700">
+                            <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
                                 @forelse ($pemesanan as $item)
                                     @php
                                         $dibatalkan = $item->status === 'dibatalkan';
@@ -163,7 +163,7 @@
                                             ])->values()->all(),
                                         ];
                                     @endphp
-                                    <tr class="hover:bg-zinc-50/80 transition">
+                                    <tr class="hover:bg-[#F4EFEA]/40 transition">
                                         <td class="p-4 font-mono text-zinc-500 align-middle text-center">#{{ $item->kode_pemesanan }}</td>
                                         <td class="p-4 align-middle">
                                             <div class="inline-flex items-center gap-3">
@@ -181,13 +181,13 @@
                                         <td class="p-4 align-middle text-center">
                                             <div class="font-semibold {{ $dibatalkan ? 'line-through text-zinc-400' : 'text-zinc-900' }}">{{ $teksJadwal }}</div>
                                             @if ($item->status === 'menunggu_pembayaran')
-                                                <div class="text-[11px] text-amber-600">{{ $lamaSewa }} Hari Durasi</div>
+                                                <div class="text-[11px] text-amber-600">Durasi: {{ $lamaSewa }} hari</div>
                                             @elseif ($item->status === 'dikonfirmasi')
-                                                <div class="text-[11px] text-indigo-600">{{ $lamaSewa }} Hari · Siap diambil</div>
+                                                <div class="text-[11px] text-indigo-600">{{ $lamaSewa }} hari · Siap diambil</div>
                                             @elseif ($item->status === 'berlangsung')
-                                                <div class="text-[11px] text-blue-600">Sedang Digunakan</div>
+                                                <div class="text-[11px] text-blue-600">Sedang digunakan</div>
                                             @elseif ($item->status === 'selesai')
-                                                <div class="text-[11px] text-zinc-400">{{ $lamaSewa }} Hari · Selesai</div>
+                                                <div class="text-[11px] text-zinc-400">{{ $lamaSewa }} hari · Selesai</div>
                                             @else
                                                 <div class="text-[11px] text-red-500">Dibatalkan{{ $item->waktu_pembatalan ? ' ' . $item->waktu_pembatalan->copy()->locale('id')->translatedFormat('d M Y') : '' }}</div>
                                             @endif
@@ -197,7 +197,7 @@
                                         <td class="p-4 align-middle text-center">
                                             <button type="button"
                                                     @click="bukaDetail({{ Js::from($detail) }})"
-                                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-zinc-600 hover:text-blue-600 bg-zinc-50 hover:bg-blue-50 border border-zinc-200 rounded-lg transition"
+                                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-zinc-600 hover:text-blue-600 bg-zinc-50 hover:bg-blue-50 border border-zinc-200 rounded-lg transition"
                                                     title="Lihat detail pemesanan">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
                                                 Detail

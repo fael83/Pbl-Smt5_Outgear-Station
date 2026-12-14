@@ -189,7 +189,7 @@ class PembayaranService
         return DB::transaction(function () use ($pembayaran): Pembayaran {
             $baru = Pembayaran::query()->lockForUpdate()->findOrFail($pembayaran->id);
 
-            if ($baru->status_transaksi === 'gagal') {
+            if (in_array($baru->status_transaksi, ['gagal', 'berhasil'], true)) {
                 return $baru;
             }
 
@@ -288,7 +288,11 @@ class PembayaranService
         try {
             $data = $this->midtrans->cekStatus((string) $pembayaran->transaction_id);
         } catch (\Throwable $e) {
-            Log::warning('Midtrans: gagal cek status', ['pesan' => $e->getMessage()]);
+            Log::warning('Midtrans: gagal cek status', [
+                'order_id' => $pembayaran->transaction_id,
+                'jenis' => $e::class,
+                'pesan' => $e->getMessage(),
+            ]);
 
             return $pembayaran;
         }

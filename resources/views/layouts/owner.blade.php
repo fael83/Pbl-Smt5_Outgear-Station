@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
@@ -25,20 +24,11 @@
         <aside class="w-64 bg-[#FAF7F2] border-r border-gray-200 flex-shrink-0 flex flex-col h-screen sticky top-0">
 
             <!-- Header Logo -->
-            <div class="h-20 flex items-center px-6 mt-2">
-                <a href="{{ route('owner.dashboard') }}" class="flex items-center gap-3">
-                    <div class="w-8 h-8 bg-gray-900 rounded-lg flex items-center justify-center text-white">
-                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"
-                            xmlns="http://www.w3.org/2000/svg">
-                            <path d="M12 2L2 22h20L12 2zm0 4.5l6.5 13h-13L12 6.5z" />
-                        </svg>
-                    </div>
-
-                    <div>
-                        <h1 class="text-sm font-bold tracking-wider leading-tight text-gray-900">
-                            OUTGEAR<br>STATION
-                        </h1>
-                    </div>
+            <div class="h-28 flex items-center justify-center px-4 pt-3">
+                <a href="{{ route('owner.dashboard') }}" class="flex items-center justify-center">
+                    <img src="{{ asset('images/logo.png') }}"
+                        alt="Outgear Station Logo"
+                        class="w-32 max-h-28 h-auto object-contain">
                 </a>
             </div>
 
@@ -59,7 +49,7 @@
 
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2-2v-2z">
+                                    d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2v-2z">
                                 </path>
                             </svg>
 

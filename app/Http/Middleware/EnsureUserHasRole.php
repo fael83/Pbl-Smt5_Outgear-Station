@@ -14,15 +14,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureUserHasRole
 {
-    public function handle(Request $request, Closure $next, string ...$roles): Response
-    {
+    public function handle(Request $request, Closure $next, string ...$roles): Response {
         $user = $request->user();
 
-        // Mode demo: tamu (belum login) tetap boleh membuka halaman. Pembatasan
-        // peran hanya berlaku untuk pengguna yang sudah login, sehingga
-        // /admin, /katalog, dan halaman lain dapat diakses tanpa login.
         if ($user === null) {
-            return $next($request);
+            return redirect()->route('login');
         }
 
         $allowed = array_values(array_filter(
