@@ -1210,6 +1210,10 @@ Alpine.data('halamanPembayaran', (config = {}) => ({
     itemBayar: null,
     cara: 'tunai',
 
+    modalAksi: false,
+    aksiItem: null,
+    aksiJenis: null,
+
     memuat: false,
     pesan: '',
     pesanGagal: false,
@@ -1287,6 +1291,36 @@ Alpine.data('halamanPembayaran', (config = {}) => ({
         } finally {
             this.memuat = false;
         }
+    },
+
+    bukaAksi(item, jenis) {
+        this.aksiItem = item;
+        this.aksiJenis = jenis;
+        this.modalAksi = true;
+    },
+
+    tutupAksi() {
+        if (this.memuat) {
+            return;
+        }
+
+        this.modalAksi = false;
+    },
+
+    /** Dijalankan setelah admin menekan "Ya" di jendela konfirmasi. */
+    async konfirmasiAksi() {
+        const item = this.aksiItem;
+
+        if (!item || this.memuat) {
+            return;
+        }
+
+        const tunai = this.aksiJenis === 'tunai';
+
+        await this.aksiDp(item, tunai ? 'url_verifikasi' : 'url_tolak', tunai ? 'tunai' : null);
+
+        this.modalAksi = false;
+        this.aksiItem = null;
     },
 
     bukaBayar(item) {
