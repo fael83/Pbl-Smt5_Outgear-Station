@@ -7,6 +7,10 @@
 
     Variabel: $denda (paginator) dan $filters (search, status, per_page).
 --}}
+@php
+    use Illuminate\Support\Carbon;
+@endphp
+
 <div class="bg-white rounded-3xl border border-zinc-200/80 shadow-sm overflow-hidden">
 
     <!-- Header Action Board (Kaca Pembesar & Icon Filter) -->
@@ -37,7 +41,7 @@
                            x-model="cari"
                            @input.debounce.350ms="muatTabel()"
                            @keydown.enter.prevent="muatTabel()"
-                           placeholder="Cari ID, jenis, status, nominal..."
+                           placeholder="Cari kode order, pelanggan, alat..."
                            class="bg-zinc-100 border border-zinc-300 text-xs rounded-lg pl-8 pr-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-portal-orange w-48 sm:w-64">
                     <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
                 </div>
@@ -95,85 +99,147 @@
         </div>
     </div>
 
-                    <!-- Tabel Data Utama dengan Spacing Lega -->
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-xs text-gray-600">
-                            <thead>
-                                <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-100 text-center">
-                                    <th class="py-5 px-6">ID & Relasi (FK)</th>
-                                    <th class="py-5 px-4">Jenis Denda (Enum)</th>
-                                    <th class="py-5 px-4">Nilai Dasar & Tarif Terpakai</th>
-                                    <th class="py-5 px-4">Jumlah Denda</th>
-                                    <th class="py-5 px-4">Status</th>
-                                    <th class="py-5 px-6">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
-                                @forelse ($denda as $dataDenda)
-                                    @php
-                                        $kelasJenis = match ($dataDenda->jenis_denda) {
-                                            'keterlambatan' => 'bg-amber-50 text-amber-700 border-amber-200/60',
-                                            'kerusakan_ringan', 'kerusakan_berat' => 'bg-rose-50 text-rose-700 border-rose-200/60',
-                                            'kehilangan' => 'bg-purple-50 text-purple-700 border-purple-200/60',
-                                            default => 'bg-zinc-100 text-zinc-700 border-zinc-200',
-                                        };
-                                        $kelasStatus = $dataDenda->status === 'lunas'
-                                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
-                                            : 'bg-rose-50 text-rose-700 border-rose-200/60';
-                                    @endphp
-                                    <tr class="hover:bg-[#F4EFEA]/40 transition">
-                                        <td class="py-5 px-6">
-                                            <div class="font-extrabold text-zinc-900">#DND-{{ str_pad((string) $dataDenda->id, 2, '0', STR_PAD_LEFT) }}</div>
-                                            <div class="text-[11px] text-zinc-400 font-mono mt-0.5">
-                                                Pengembalian #{{ $dataDenda->pengembalian_id }} ? Pemesanan #{{ $dataDenda->pemesanan_id }}
-                                                @if ($dataDenda->detail_pengembalian_id)
-                                                    ? Item #{{ $dataDenda->detail_pengembalian_id }}
-                                                @endif
-                                            </div>
-                                        </td>
-                                        <td class="py-5 px-4">
-                                            <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-extrabold {{ $kelasJenis }}">
-                                                {{ ucfirst(str_replace('_', ' ', $dataDenda->jenis_denda)) }}
-                                            </span>
-                                        </td>
-                                        <td class="py-5 px-4 text-zinc-600">
-                                            <div class="font-bold text-zinc-800">Dasar: Rp {{ number_format((float) $dataDenda->nilai_dasar, 0, ',', '.') }}</div>
-                                            <div class="text-[11px] text-zinc-400 mt-0.5">
-                                                Tarif terkait: {{ $dataDenda->nilai_tarif_terkait !== null ? 'Rp '.number_format((float) $dataDenda->nilai_tarif_terkait, 0, ',', '.') : '?' }}
-                                            </div>
-                                        </td>
-                                        <td class="py-5 px-4 font-black text-zinc-900">Rp {{ number_format((float) $dataDenda->jumlah_denda, 0, ',', '.') }}</td>
-                                        <td class="py-5 px-4">
-                                            <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-extrabold {{ $kelasStatus }}">
-                                                {{ ucfirst(str_replace('_', ' ', $dataDenda->status)) }}
-                                            </span>
-                                        </td>
-                                        <td class="py-5 px-6 text-right">
-                                            @if ($dataDenda->status === 'lunas')
-                                                <span class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200/60">Tervalidasi</span>
-                                            @else
-                                                <span class="bg-zinc-900 text-white text-xs font-bold py-2 px-3.5 rounded-xl shadow-sm">Menunggu pembayaran</span>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="6" class="p-10 text-center">
-                                            <p class="text-3xl">🧾</p>
-                                            <p class="mt-2 text-sm font-semibold text-[#1A2024]">
-                                                {{ $filters['search'] !== '' || $filters['status'] !== 'semua' ? 'Tidak ada data denda yang cocok dengan filter.' : 'Belum ada data denda.' }}
-                                            </p>
-                                            <p class="mt-1 text-xs text-gray-500">
-                                                {{ $filters['search'] !== '' || $filters['status'] !== 'semua'
-                                                    ? 'Coba ubah kata kunci pencarian atau status pembayaran.'
-                                                    : 'Data denda akan muncul setelah tercatat pada proses pengembalian.' }}
-                                            </p>
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
+    <!-- Tabel Data Utama dengan Spacing Lega -->
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs text-gray-600">
+            <thead>
+                <tr class="bg-[#F4EFEA]/60 text-[#1A2024] font-semibold border-b border-zinc-100 text-center">
+                    <th class="py-5 px-6 text-left">Tagihan & Transaksi</th>
+                    <th class="py-5 px-4">Jenis Denda</th>
+                    <th class="py-5 px-4">Nilai Dasar & Tarif Terpakai</th>
+                    <th class="py-5 px-4">Jumlah Denda</th>
+                    <th class="py-5 px-4">Status</th>
+                    <th class="py-5 px-6 text-right">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-100 font-medium text-gray-600">
+                @forelse ($denda as $dataDenda)
+                    @php
+                        $kelasJenis = match ($dataDenda->jenis_denda) {
+                            'keterlambatan' => 'bg-amber-50 text-amber-700 border-amber-200/60',
+                            'kerusakan_ringan', 'kerusakan_berat' => 'bg-rose-50 text-rose-700 border-rose-200/60',
+                            'kehilangan' => 'bg-purple-50 text-purple-700 border-purple-200/60',
+                            default => 'bg-zinc-100 text-zinc-700 border-zinc-200',
+                        };
+                        $kelasStatus = $dataDenda->status === 'lunas'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200/60'
+                            : 'bg-rose-50 text-rose-700 border-rose-200/60';
+
+                        $kodeOrder = $dataDenda->pemesanan?->kode_pemesanan
+                            ?? $dataDenda->pemesanan?->kode
+                            ?? ('#' . $dataDenda->pemesanan_id);
+
+                        $namaPelanggan = $dataDenda->pemesanan?->pelanggan?->name
+                            ?? $dataDenda->pemesanan?->pelanggan?->nama;
+
+                        $alatItem = $dataDenda->detailPengembalian?->detailPemesanan?->alat;
+                        $namaAlat = $alatItem?->nama_alat
+                            ?? $alatItem?->nama
+                            ?? $alatItem?->nama_peralatan;
+
+                        $daftarAlatOrder = collect($dataDenda->pemesanan?->detailPemesanan ?? [])
+                            ->map(fn ($dp) => $dp->alat?->nama_alat ?? $dp->alat?->nama ?? $dp->alat?->nama_peralatan)
+                            ->filter()
+                            ->unique()
+                            ->values();
+
+                        $hariTelat = null;
+                        if ($dataDenda->jenis_denda === 'keterlambatan') {
+                            $hariTelat = $dataDenda->pengembalian?->jumlah_hari_terlambat
+                                ?? $dataDenda->pengembalian?->hari_terlambat
+                                ?? $dataDenda->jumlah_hari_terlambat
+                                ?? null;
+
+                            if ($hariTelat === null) {
+                                $rawJatuhTempo = $dataDenda->pemesanan?->tanggal_kembali
+                                    ?? $dataDenda->pemesanan?->tgl_kembali
+                                    ?? $dataDenda->pemesanan?->tanggal_selesai
+                                    ?? $dataDenda->pemesanan?->rencana_kembali;
+
+                                $rawKembali = $dataDenda->pengembalian?->tanggal_pengembalian
+                                    ?? $dataDenda->pengembalian?->tgl_kembali
+                                    ?? $dataDenda->pengembalian?->tanggal_kembali;
+
+                                if ($rawJatuhTempo && $rawKembali) {
+                                    $tglJatuhTempo = Carbon::parse($rawJatuhTempo)->startOfDay();
+                                    $tglKembali = Carbon::parse($rawKembali)->startOfDay();
+                                    $selisih = $tglJatuhTempo->diffInDays($tglKembali, false);
+                                    $hariTelat = max(1, (int) $selisih);
+                                }
+                            } else {
+                                $hariTelat = max(1, (int) $hariTelat);
+                            }
+                        }
+                    @endphp
+                    <tr class="hover:bg-[#F4EFEA]/40 transition">
+                        <td class="py-5 px-6 text-left">
+                            <div class="font-extrabold text-zinc-900">
+                                #DND-{{ str_pad((string) $dataDenda->id, 2, '0', STR_PAD_LEFT) }}
+                            </div>
+                            <div class="text-[11px] text-zinc-700 font-semibold mt-0.5">
+                                Transaksi: {{ $kodeOrder }}
+                                @if ($namaPelanggan)
+                                    <span class="text-zinc-400 font-normal">· {{ $namaPelanggan }}</span>
+                                @endif
+                            </div>
+                            @if ($namaAlat)
+                                <div class="text-[11px] text-zinc-500 mt-0.5">
+                                    Alat: {{ $namaAlat }}
+                                </div>
+                            @elseif ($daftarAlatOrder->isNotEmpty())
+                                <div class="text-[11px] text-zinc-400 mt-0.5">
+                                    Alat: {{ $daftarAlatOrder->take(2)->implode(', ') }}{{ $daftarAlatOrder->count() > 2 ? ' +' . ($daftarAlatOrder->count() - 2) : '' }}
+                                </div>
+                            @endif
+                        </td>
+                        <td class="py-5 px-4 text-center">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-extrabold {{ $kelasJenis }}">
+                                {{ ucfirst(str_replace('_', ' ', $dataDenda->jenis_denda)) }}
+                            </span>
+                            @if ($dataDenda->jenis_denda === 'keterlambatan' && $hariTelat !== null)
+                                <div class="text-[11px] text-amber-700 font-semibold mt-1">
+                                    Telat {{ $hariTelat }} hari
+                                </div>
+                            @endif
+                        </td>
+                        <td class="py-5 px-4 text-zinc-600 text-center">
+                            <div class="font-bold text-zinc-800">Dasar: Rp {{ number_format((float) $dataDenda->nilai_dasar, 0, ',', '.') }}</div>
+                            <div class="text-[11px] text-zinc-400 mt-0.5">
+                                Tarif terkait: {{ $dataDenda->nilai_tarif_terkait !== null ? 'Rp '.number_format((float) $dataDenda->nilai_tarif_terkait, 0, ',', '.') : '-' }}
+                            </div>
+                        </td>
+                        <td class="py-5 px-4 font-black text-zinc-900 text-center">Rp {{ number_format((float) $dataDenda->jumlah_denda, 0, ',', '.') }}</td>
+                        <td class="py-5 px-4 text-center">
+                            <span class="inline-flex items-center px-3 py-1 rounded-full border text-[11px] font-extrabold {{ $kelasStatus }}">
+                                {{ ucfirst(str_replace('_', ' ', $dataDenda->status)) }}
+                            </span>
+                        </td>
+                        <td class="py-5 px-6 text-right">
+                            @if ($dataDenda->status === 'lunas')
+                                <span class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200/60">Tervalidasi</span>
+                            @else
+                                <span class="bg-zinc-900 text-white text-xs font-bold py-2 px-3.5 rounded-xl shadow-sm">Menunggu pembayaran</span>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="p-10 text-center">
+                            <p class="text-3xl">🧾</p>
+                            <p class="mt-2 text-sm font-semibold text-[#1A2024]">
+                                {{ $filters['search'] !== '' || $filters['status'] !== 'semua' ? 'Tidak ada data denda yang cocok dengan filter.' : 'Belum ada data denda.' }}
+                            </p>
+                            <p class="mt-1 text-xs text-gray-500">
+                                {{ $filters['search'] !== '' || $filters['status'] !== 'semua'
+                                    ? 'Coba ubah kata kunci pencarian atau status pembayaran.'
+                                    : 'Data denda akan muncul setelah tercatat pada proses pengembalian.' }}
+                            </p>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 
     <!-- Pagination Footer -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 px-5 py-4 border-t border-gray-100">
