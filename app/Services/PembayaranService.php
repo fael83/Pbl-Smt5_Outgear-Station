@@ -288,7 +288,11 @@ class PembayaranService
         try {
             $data = $this->midtrans->cekStatus((string) $pembayaran->transaction_id);
         } catch (\Throwable $e) {
-            Log::warning('Midtrans: gagal cek status', ['pesan' => $e->getMessage()]);
+            Log::warning('Midtrans: gagal cek status', [
+                'order_id' => $pembayaran->transaction_id,
+                'jenis' => $e::class,
+                'pesan' => $e->getMessage(),
+            ]);
 
             return $pembayaran;
         }
