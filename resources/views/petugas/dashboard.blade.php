@@ -132,7 +132,7 @@
         </div>
 
         <!-- Kanan (1 Kolom): Panel Aktivitas Lapangan -->
-        <div class="bg-white rounded-2xl border border-zinc-200/70 shadow-sm p-5 space-y-4 flex flex-col justify-between">
+        <div class="self-start lg:sticky lg:top-24 bg-white rounded-2xl border border-zinc-200/70 shadow-sm p-5 space-y-4">
             <div>
                 <div class="flex items-center justify-between border-b border-zinc-100 pb-3">
                     <div>
