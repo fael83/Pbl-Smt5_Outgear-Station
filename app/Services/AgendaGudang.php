@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Pemesanan;
 use Illuminate\Support\Collection;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Data agenda harian petugas gudang: booking yang harus disiapkan/diserahkan
@@ -11,18 +12,27 @@ use Illuminate\Support\Collection;
  */
 class AgendaGudang
 {
-    /**
-     * Booking dikonfirmasi (DP lunas) yang jadwal ambilnya hari ini atau lewat
-     * dan belum diserahterimakan.
-     *
-     * @return Collection<int, array<string, mixed>>
-     */
-    public function serahTerima(): Collection
+    public static function queryAmbil(): Builder
     {
         return Pemesanan::query()
             ->where('status', 'dikonfirmasi')
             ->whereDate('tanggal_mulai', '<=', today())
-            ->whereDoesntHave('serahTerima')
+            ->whereDoesntHave('serahTerima');
+    }
+
+    /** Booking yang perlu DIKEMBALIKAN: sudah diserahkan (ada checklist awal), jatuh tempo hari ini/lewat, belum dikembalikan. */
+    public static function queryKembali(): Builder
+    {
+        return Pemesanan::query()
+            ->where('status', 'berlangsung')
+            ->whereHas('serahTerima')
+            ->whereDate('tanggal_selesai', '<=', today())
+            ->whereDoesntHave('pengembalian');
+    }
+
+    public function serahTerima(): Collection
+    {
+        return self::queryAmbil()
             ->with(['pelanggan:id,name,no_telepon', 'detailPemesanan.alat:id,nama,stok_tersedia'])
             ->orderBy('tanggal_mulai')
             ->get()
@@ -51,10 +61,7 @@ class AgendaGudang
      */
     public function pengembalian(): Collection
     {
-        return Pemesanan::query()
-            ->where('status', 'berlangsung')
-            ->whereDate('tanggal_selesai', '<=', today())
-            ->whereDoesntHave('pengembalian')
+        return self::queryKembali()
             ->with([
                 'pelanggan:id,name,no_telepon',
                 'serahTerima.detailSerahTerima',
