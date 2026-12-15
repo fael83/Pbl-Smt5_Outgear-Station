@@ -36,6 +36,7 @@ use App\Http\Controllers\Petugas\PengembalianController;
 use App\Http\Controllers\Petugas\KerusakanController;
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\LogoController;
 
 /*
 |--------------------------------------------------------------------------
@@ -172,6 +173,10 @@ Route::middleware(['auth', 'role:admin,owner'])
             Route::post('/peralatan', [InventarisController::class, 'store'])->name('peralatan.store');
             Route::put('/peralatan/{alat}', [InventarisController::class, 'update'])->name('peralatan.update');
             Route::delete('/peralatan/{alat}', [InventarisController::class, 'destroy'])->name('peralatan.destroy');
+
+            Route::get('/pengaturan/logo', [LogoController::class, 'index'])->name('pengaturan.logo');
+            Route::post('/pengaturan/logo', [LogoController::class, 'update'])->name('pengaturan.logo.update');
+            Route::delete('/pengaturan/logo', [LogoController::class, 'reset'])->name('pengaturan.logo.reset');
         });
     });
 

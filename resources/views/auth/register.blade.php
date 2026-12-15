@@ -240,7 +240,7 @@
                         <!-- LOGO -->
                         <div class="flex justify-center -mb-10">
                             <img
-                                src="{{ asset('images/logo.png') }}"
+                                src="{{ Branding::logo() }}"
                                 alt="Logo OutGear Station"
                                 class="h-45 w-auto object-contain relative z-10">
                         </div>
