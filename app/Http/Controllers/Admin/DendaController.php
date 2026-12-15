@@ -14,7 +14,6 @@ use Illuminate\View\View;
  * Halaman pengelolaan denda pada panel admin.
  *
  * Sama seperti halaman data pelanggan dan peralatan:
- *
  * - render penuh  -> GET /admin/denda (view + partial tabel);
  * - interaksi JS  -> GET /admin/denda/tabel (JSON berisi HTML tabel saja).
  *
@@ -99,6 +98,13 @@ class DendaController extends Controller
     private function queryDenda(array $filters): Builder
     {
         return Denda::query()
+            ->with([
+                'pemesanan.pelanggan',
+                'pemesanan.detailPemesanan.alat',
+                'pengembalian',
+                'detailPengembalian.detailPemesanan.alat',
+                'aturanDenda',
+            ])
             ->when($filters['status'] !== 'semua', fn (Builder $query) => $query->where('status', $filters['status']))
             ->when($filters['search'] !== '', function (Builder $query) use ($filters): void {
                 $search = $filters['search'];
@@ -106,12 +112,23 @@ class DendaController extends Controller
                 // Jenis denda disimpan sebagai "kerusakan_ringan"; pencarian
                 // "kerusakan ringan" (dengan spasi) tetap menemukannya.
                 $pola = '%'.str_replace(' ', '_', $search).'%';
+                $polaTeks = '%'.$search.'%';
 
                 // Satu grup where supaya OR di dalamnya tidak membocorkan
                 // filter status.
-                $query->where(function (Builder $grup) use ($pola, $search): void {
+                $query->where(function (Builder $grup) use ($pola, $polaTeks, $search): void {
                     $grup->whereLike('jenis_denda', $pola)
-                        ->orWhereLike('status', $pola);
+                        ->orWhereLike('status', $pola)
+                        ->orWhereHas('pemesanan', function (Builder $q) use ($polaTeks): void {
+                            $q->whereLike('kode_pemesanan', $polaTeks)
+                                ->orWhereHas('pelanggan', function (Builder $qp) use ($polaTeks): void {
+                                    $qp->whereLike('name', $polaTeks);
+                                });
+                        })
+                        ->orWhereHas('detailPengembalian.detailPemesanan.alat', function (Builder $qa) use ($polaTeks): void {
+                            $qa->whereLike('nama_alat', $polaTeks)
+                                ->orWhereLike('nama', $polaTeks);
+                        });
 
                     if (in_array(strtolower($search), ['pending', 'belum bayar', 'belum lunas'], true)) {
                         $grup->orWhere('status', 'belum_dibayar');
@@ -143,9 +160,6 @@ class DendaController extends Controller
 
     /**
      * Satu halaman data denda sesuai filter.
-     *
-     * Kolom yang ditampilkan semuanya ada di tabel denda, jadi tidak ada
-     * relasi yang dimuat (setiap relasi menambah satu round-trip ke database).
      *
      * @param  array{search: string, status: string, per_page: int, page: int}  $filters
      * @return LengthAwarePaginator<int, Denda>

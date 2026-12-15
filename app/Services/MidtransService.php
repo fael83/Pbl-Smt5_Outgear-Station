@@ -92,8 +92,23 @@ class MidtransService
 
         $data = $respons->json();
 
-        if (! is_array($data) || (string) ($data['status_code'] ?? '') === '404') {
+        if (! is_array($data)) {
+            throw new RuntimeException('Midtrans membalas HTTP '.$respons->status().' yang bukan JSON.');
+        }
+
+        $kode = (string) ($data['status_code'] ?? '');
+
+        if ($kode === '404') {
             return null;
+        }
+
+        // Balasan tanpa transaction_status = permintaan DITOLAK (mis. 401 karena Server Key salah
+        // atau mode sandbox/production tidak cocok). Dulu ini dianggap "belum dibayar" tanpa jejak.
+        if (! isset($data['transaction_status'])) {
+            throw new RuntimeException(
+                'Midtrans menolak cek status (status_code '.($kode !== '' ? $kode : $respons->status()).'): '
+                .($data['status_message'] ?? 'tanpa pesan')
+            );
         }
 
         return $data;

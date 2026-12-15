@@ -18,7 +18,7 @@
 <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
     <div class="flex items-center gap-3">
         <img 
-            src="{{ asset('images/logo.png') }}" 
+            src="{{ Branding::logo() }}" 
             alt="Logo OutGear Station" 
             class="w-14 h-14 object-contain shrink-0 scale-125">
         <div>

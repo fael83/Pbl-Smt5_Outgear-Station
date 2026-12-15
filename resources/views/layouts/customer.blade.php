@@ -21,9 +21,9 @@
         // selalu terbuka di halaman yang sedang dilihat tanpa berpindah ke katalog.
         function keranjangOutgear() {
             const hariIni = {!! json_encode(now()->toDateString()) !!};
-            const urlLogin = {!! json_encode(route('login')) !!};
-            const urlCheckout = {!! json_encode(route('checkout.store', [], false)) !!};
             const csrf = {!! json_encode(csrf_token()) !!};
+            const urlLogin = {!! json_encode(route('login', [], false)) !!};
+            const urlCheckout = {!! json_encode(route('checkout.store', [], false)) !!};
             return {
                 cart: [],
                 isCartOpen: false,
@@ -33,6 +33,7 @@
                 sudahLogin: {{ auth()->check() ? 'true' : 'false' }},
                 isCustomer: {{ auth()->user()?->isCustomer() ? 'true' : 'false' }},
                 isCheckingOut: false,
+                sedangSinkron: false,
                 showHasilModal: false,
                 hasil: null,
                 pesanError: '',
@@ -225,38 +226,56 @@
                             return;
                         }
 
-                        const selesai = () => this.sinkronkanHasil();
-                        window.snap.pay(data.snap_token, {
-                            onSuccess: selesai,
-                            onPending: selesai,
-                            onError: () => { this.hasil.status = 'error'; this.showHasilModal = true; },
-                            onClose: selesai
-                        });
-                    } catch (err) {
+                        try {
+                            window.snap.pay(data.snap_token, {
+                                onSuccess: () => this.sinkronkanHasil(4),
+                                onPending: () => this.sinkronkanHasil(1),
+                                onError: () => { this.hasil.status = 'error'; this.hasil.detailError = 'Pop-up Midtrans melaporkan error pembayaran.'; this.showHasilModal = true; },
+                                onClose: () => this.sinkronkanHasil(1)
+                            });
+                        } catch (e) {
+                            console.error('snap.pay gagal:', e);
+                            this.hasil.detailError = 'Pop-up Midtrans gagal dibuka: ' + (e && e.message ? e.message : e);
+                            this.hasil.status = 'error';
+                            this.showHasilModal = true;
+                        }
+                        } catch (err) {
                         console.error(err);
-                        this.pesanError = 'Terjadi kesalahan saat menghubungi server.';
+                        this.pesanError = 'Terjadi kesalahan saat menghubungi server: ' + (err && err.message ? err.message : err);
                     } finally {
                         this.isCheckingOut = false;
                     }
                 },
 
-                async sinkronkanHasil() {
+                async sinkronkanHasil(percobaan = 1) {
+                    // onSuccess lalu onClose bisa terpanggil berurutan; cukup satu pemeriksaan pada satu waktu.
+                    if (this.sedangSinkron) return;
+                    this.sedangSinkron = true;
                     this.hasil.status = 'menunggu';
+                    this.hasil.detailError = '';
                     try {
-                        let res = await fetch(this.hasil.url_sinkron, {
-                            method: 'POST',
-                            headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
-                        });
-                        let d = await res.json();
-                        if (!res.ok || !d.success) {
-                            throw new Error(d.message || 'Status pembayaran tidak dapat disinkronkan.');
-                        }
+                        for (let i = 1; i <= percobaan; i++) {
+                            let res = await fetch(this.hasil.url_sinkron, {
+                                method: 'POST',
+                                headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }
+                            });
+                            let d = await res.json().catch(() => null);
+                            if (!res.ok || !d || !d.success) {
+                                // Tampilkan kode HTTP supaya penyebabnya bisa dilacak (419 = sesi/CSRF, 403 = bukan milik akun ini, 500 = error server).
+                                this.hasil.detailError = 'Kode HTTP ' + res.status + (d && d.message ? ' - ' + d.message : '');
+                                throw new Error(this.hasil.detailError);
+                            }
 
-                        if (d.status_transaksi === 'berhasil') this.hasil.status = 'lunas';
-                        else if (d.status_transaksi === 'gagal') this.hasil.status = 'gagal';
+                            if (d.status_transaksi === 'berhasil') { this.hasil.status = 'lunas'; break; }
+                            if (d.status_transaksi === 'gagal') { this.hasil.status = 'gagal'; break; }
+                            if (i < percobaan) await new Promise(r => setTimeout(r, 1500));
+                        }
                     } catch (e) {
                         console.error('Gagal memeriksa status pembayaran Midtrans:', e);
+                        if (!this.hasil.detailError) this.hasil.detailError = 'Tidak bisa menghubungi server (' + (e && e.message ? e.message : 'jaringan') + ')';
                         this.hasil.status = 'error';
+                    } finally {
+                        this.sedangSinkron = false;
                     }
 
                     this.showHasilModal = true;
@@ -272,9 +291,10 @@
     <!-- Navbar pelanggan (sama di semua halaman) -->
     <nav class="bg-dark text-white px-6 sm:px-8 py-5 sm:py-6 flex items-center justify-between shadow-xl sticky top-0 z-50 border-b border-white/10 w-full backdrop-blur-md bg-dark/95">
         <a href="{{ route('katalog') }}" class="flex items-center gap-4 group">
-            <div class="w-12 h-12 rounded-2xl bg-brand flex items-center justify-center font-black text-white shadow-xl shadow-brand/30 text-base tracking-wider group-hover:scale-105 group-hover:shadow-brand/50 group-hover:rotate-1 transition-all duration-300">
-                OS
-            </div>
+            <img src="{{ \App\Support\Branding::logo() }}"
+                 onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
+                 alt="Logo OutGear Station"
+                 class="h-14 w-auto object-contain shrink-0 group-hover:scale-105 transition-transform duration-300">
             <div>
                 <h1 class="font-black text-base tracking-wide text-white leading-tight group-hover:text-brand transition-colors duration-200">OutGear Station</h1>
                 <p class="text-[11px] text-gray-400 tracking-widest uppercase font-semibold">Rental & Outdoor Equipment</p>
@@ -541,6 +561,7 @@
                             : (hasil?.status === 'error'
                                 ? 'Status pembayaran belum dapat diperiksa. Cek halaman Booking Saya sebelum mencoba membayar lagi.'
                                 : 'Pembayaran gagal atau dibatalkan, booking dibatalkan dan stok dikembalikan. Silakan checkout ulang.'))"></p>
+                <p x-show="hasil?.status === 'error' && hasil?.detailError" x-cloak class="text-[10px] text-gray-400" x-text="hasil?.detailError"></p>
             </div>
 
             <div class="my-5 p-4 rounded-2xl bg-gray-50 border border-gray-100 space-y-2.5 text-xs">
@@ -578,7 +599,10 @@
                 <!-- Kolom 1 -->
                 <div class="space-y-3">
                     <div class="flex items-center gap-2 mb-3">
-                        <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center font-bold text-white text-xs">OS</div>
+                        <img src="{{ \App\Support\Branding::logo() }}"
+                             onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
+                             alt="Logo OutGear Station"
+                             class="h-8 w-auto object-contain">
                         <span class="font-bold text-white text-sm">OutGear Station</span>
                     </div>
                     <p class="text-[11px] leading-relaxed text-gray-400">

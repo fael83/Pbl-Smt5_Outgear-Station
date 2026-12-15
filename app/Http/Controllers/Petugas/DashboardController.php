@@ -7,37 +7,30 @@ use App\Models\Alat;
 use App\Models\Pemesanan;
 use Illuminate\Http\Request;
 use Illuminate\Contracts\View\View;
+use App\Models\Pengembalian;
+use App\Models\SerahTerima;
+use App\Services\AgendaGudang;
 
 class DashboardController extends Controller
 {
     public function index(): View
     {
         $hariIni = now()->toDateString();
-        $petugasId = auth()->id(); // ID petugas yang sedang login
 
-        // 1. Jadwal Ambil Hari Ini (bisa difilter berdasarkan petugas jika diperlukan, atau seluruh jadwal gudang)
-        $ambilHariIni = Pemesanan::with('pelanggan')
-            ->whereDate('tanggal_mulai', $hariIni)
-            ->where('status', '!=', 'dibatalkan')
-            ->orderBy('tanggal_mulai')
-            ->get();
+        // Definisi SAMA dengan halaman Serah Terima & Pengembalian (AgendaGudang), jadi angkanya selalu cocok.
+        $ambilHariIni = AgendaGudang::queryAmbil()->with('pelanggan')->orderBy('tanggal_mulai')->get();
+        $kembaliHariIni = AgendaGudang::queryKembali()->with('pelanggan')->orderBy('tanggal_selesai')->get();
 
-        // 2. Jadwal Kembali Hari Ini
-        $kembaliHariIni = Pemesanan::with('pelanggan')
-            ->whereDate('tanggal_selesai', $hariIni)
-            ->where('status', '!=', 'dibatalkan')
-            ->orderBy('tanggal_selesai')
-            ->get();
-
-        // 3. Alat Rusak
         $alatRusak = Alat::where('stok_rusak', '>', 0)
             ->orderByDesc('stok_rusak')
             ->get();
 
-        // Ringkasan untuk kotak metrik di atas
         $ringkasan = [
             'total_ambil' => $ambilHariIni->count(),
             'total_kembali' => $kembaliHariIni->count(),
+            // Yang sudah diproses petugas hari ini: menjelaskan kenapa angka "perlu" lebih kecil dari jadwal.
+            'sudah_ambil' => SerahTerima::whereDate('created_at', $hariIni)->count(),
+            'sudah_kembali' => Pengembalian::whereDate('created_at', $hariIni)->count(),
             'total_rusak' => Alat::sum('stok_rusak'),
         ];
 

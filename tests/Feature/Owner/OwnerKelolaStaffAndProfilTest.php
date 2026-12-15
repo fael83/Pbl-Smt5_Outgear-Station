@@ -97,11 +97,11 @@ it('allows owner to update profile via owner profile route', function () {
     expect($owner->fresh()->name)->toBe('Owner Baru');
 });
 
-// TC-OWN-13 - Ubah Kata Sandi Owner melalui rute /owner/profil/sandi
+// TC-OWN-13 - Ubah Kata Sandi Owner melalui rute /owner/profil/password
 it('allows owner to update password via owner profile password route', function () {
     $owner = createOwnerStaffTester();
 
-    $response = $this->actingAs($owner)->put('/owner/profil/sandi', [
+    $response = $this->actingAs($owner)->put('/owner/profil/password', [
         'current_password' => 'OutgearTest123!',
         'password' => 'NewPassword123!',
         'password_confirmation' => 'NewPassword123!',

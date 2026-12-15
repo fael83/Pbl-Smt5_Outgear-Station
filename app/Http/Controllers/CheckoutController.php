@@ -165,8 +165,8 @@ class CheckoutController extends Controller
             'jumlah_dp' => (float) $pemesanan->jumlah_dp,
             'lama_sewa' => $lamaSewa,
             'snap_token' => $token,
-            'url_sinkron' => route('pembayaran.sinkron', $pembayaran),
-            'redirect_booking' => route('booking.saya'),
+            'url_sinkron' => route('pembayaran.sinkron', $pembayaran, false),
+            'redirect_booking' => route('booking.saya', [], false),
         ]);
     }
 
