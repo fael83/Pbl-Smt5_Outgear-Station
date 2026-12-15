@@ -180,8 +180,9 @@
 
                         <!-- LOGO OUTGEAR STATION -->
                         <div class="flex justify-center -mb-10">
-                            <img
-                                src="{{ Branding::logo() }}"
+                           <img
+                                src="{{ \App\Support\Branding::logo() }}"
+                                onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
                                 alt="Logo OutGear Station"
                                 class="h-45 w-auto object-contain">
                         </div>

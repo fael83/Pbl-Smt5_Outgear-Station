@@ -26,7 +26,8 @@
             <!-- Header Logo -->
             <div class="h-28 flex items-center justify-center px-4 pt-3">
                 <a href="{{ route('owner.dashboard') }}" class="flex items-center justify-center">
-                    <img src="{{ Branding::logo() }}"
+                    <img src="{{ \App\Support\Branding::logo() }}"
+                        onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
                         alt="Outgear Station Logo"
                         class="w-32 max-h-28 h-auto object-contain">
                 </a>
