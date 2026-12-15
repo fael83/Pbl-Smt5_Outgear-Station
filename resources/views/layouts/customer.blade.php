@@ -291,9 +291,10 @@
     <!-- Navbar pelanggan (sama di semua halaman) -->
     <nav class="bg-dark text-white px-6 sm:px-8 py-5 sm:py-6 flex items-center justify-between shadow-xl sticky top-0 z-50 border-b border-white/10 w-full backdrop-blur-md bg-dark/95">
         <a href="{{ route('katalog') }}" class="flex items-center gap-4 group">
-            <div class="w-12 h-12 rounded-2xl bg-brand flex items-center justify-center font-black text-white shadow-xl shadow-brand/30 text-base tracking-wider group-hover:scale-105 group-hover:shadow-brand/50 group-hover:rotate-1 transition-all duration-300">
-                OS
-            </div>
+            <img src="{{ \App\Support\Branding::logo() }}"
+                 onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
+                 alt="Logo OutGear Station"
+                 class="h-14 w-auto object-contain shrink-0 group-hover:scale-105 transition-transform duration-300">
             <div>
                 <h1 class="font-black text-base tracking-wide text-white leading-tight group-hover:text-brand transition-colors duration-200">OutGear Station</h1>
                 <p class="text-[11px] text-gray-400 tracking-widest uppercase font-semibold">Rental & Outdoor Equipment</p>
@@ -598,7 +599,10 @@
                 <!-- Kolom 1 -->
                 <div class="space-y-3">
                     <div class="flex items-center gap-2 mb-3">
-                        <div class="w-8 h-8 rounded-lg bg-brand flex items-center justify-center font-bold text-white text-xs">OS</div>
+                        <img src="{{ \App\Support\Branding::logo() }}"
+                             onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
+                             alt="Logo OutGear Station"
+                             class="h-8 w-auto object-contain">
                         <span class="font-bold text-white text-sm">OutGear Station</span>
                     </div>
                     <p class="text-[11px] leading-relaxed text-gray-400">
