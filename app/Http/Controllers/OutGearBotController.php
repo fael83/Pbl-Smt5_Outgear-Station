@@ -47,7 +47,7 @@ class OutGearBotController extends Controller
         $urlBooking = "{$baseUrl}/booking-saya";
 
         // 1. Keyword statis (tanpa query database sama sekali -> instan < 1 detik)
-        if (in_array($message, ['menu', 'halo', 'hai', 'hi', 'p', 'help', 'bantuan'])) {
+        if (in_array($message, ['menu', 'halo', 'hai', 'p', 'halo min', 'help', 'bantuan'])) {
             return "Halo Sobat Petualang! 🏔️ Selamat datang di *OutGear Station*.\n\n"
                  . "Ketik kata kunci berikut untuk informasi cepat:\n"
                  . "• *katalog* — Lihat daftar & harga sewa alat\n"
@@ -72,27 +72,31 @@ class OutGearBotController extends Controller
         }
 
         // 4. CEK STOK RINGKAS DARI DATABASE
-        if (in_array($message, ['3', 'stok', 'cek stok', 'ready'])) {
-            $peralatan = Peralatan::where('stok_tersedia', '>', 0)
-                ->orderBy('nama')
-                ->take(8)
-                ->get();
+       if (in_array($message, ['3', 'stok', 'ready']) || str_contains($message, 'stok') || str_contains($message, 'ready')) {
+            try {
+                $alatTersedia = \App\Models\Peralatan::where('stok_tersedia', '>', 0)
+                    ->orderBy('nama')
+                    ->get();
 
-            if ($peralatan->isEmpty()) {
-                return "⚠️ Saat ini semua unit sedang disewa atau dalam pengecekan.\n\n"
-                     . "Cek jadwal ketersediaan tanggal lain di:\n{$urlKatalog}";
+                if ($alatTersedia->isEmpty()) {
+                    return "📦 *Info Stok OutGear Station*\n\nSaat ini seluruh peralatan sedang tersewa. Cek jadwal pengembalian di:\n{$baseUrl}/katalog";
+                }
+
+                $list = "📦 *Daftar Alat Ready Stok:*\n\n";
+                foreach ($alatTersedia as $item) {
+                    $tarif = number_format((float) $item->tarif_per_hari, 0, ',', '.');
+                    $list .= "• *{$item->nama}* — Tersedia *{$item->stok_tersedia} unit* (Rp {$tarif}/hari)\n";
+                }
+                $list .= "\nLangsung booking di: {$baseUrl}/katalog";
+
+                return $list;
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::error('OutGearBot DB Error (stok): ' . $e->getMessage());
+
+                return "📦 *Cek Ketersediaan Stok*\n\n"
+                     . "Untuk melihat ketersediaan stok alat secara real-time, silakan langsung cek melalui katalog resmi kami:\n"
+                     . "{$baseUrl}/katalog";
             }
-
-            $listAlat = "";
-            foreach ($peralatan as $item) {
-                $tarif = number_format((float) $item->tarif_per_hari, 0, ',', '.');
-                $listAlat .= "• *{$item->nama}* — Rp {$tarif}/hari _(Sisa: {$item->stok_tersedia} unit)_\n";
-            }
-
-            return "✅ *RINGKASAN ALAT READY SAAT INI*\n\n"
-                 . $listAlat . "\n"
-                 . "🔗 *Lihat Selengkapnya & Booking:*\n{$urlKatalog}\n\n"
-                 . "Ketik *MENU* untuk kembali ke daftar utama.";
         }
 
         // 5. CEK STATUS PESANAN (Contoh: "status OGS-001" atau "4")
