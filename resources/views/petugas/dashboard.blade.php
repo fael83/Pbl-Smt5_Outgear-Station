@@ -20,23 +20,23 @@
         
         <!-- Kotak 1: Ambil Hari Ini -->
         <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Jadwal Ambil Hari Ini</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Perlu Diserahkan</span>
             <div class="my-2">
                 <p class="text-3xl font-black font-heading text-[#D86B43]">{{ $ringkasan['total_ambil'] }}</p>
             </div>
             <div class="text-[11px] text-zinc-500 font-medium pt-2 border-t border-zinc-100">
-                Penyewa mengambil alat hari ini
+                {{ $ringkasan['sudah_ambil'] }} sudah diserahkan hari ini
             </div>
         </div>
 
         <!-- Kotak 2: Kembali Hari Ini -->
         <div class="bg-white p-5 rounded-2xl border border-zinc-200/70 shadow-sm flex flex-col justify-between">
-            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Jadwal Kembali Hari Ini</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Perlu Dikembalikan</span>
             <div class="my-2">
                 <p class="text-3xl font-black font-heading text-blue-600">{{ $ringkasan['total_kembali'] }}</p>
             </div>
             <div class="text-[11px] text-zinc-500 font-medium pt-2 border-t border-zinc-100">
-                Batas pengembalian alat hari ini
+                {{ $ringkasan['sudah_kembali'] }} sudah dikembalikan hari ini
             </div>
         </div>
 
@@ -75,10 +75,10 @@
                             <div>
                                 <div class="flex items-center gap-2">
                                     <span class="font-mono text-xs font-extrabold text-[#D86B43]">{{ $pesanan->kode_pemesanan }}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200/60">Ambil Hari Ini</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-50 text-orange-700 border border-orange-200/60">{{ $pesanan->tanggal_mulai->isToday() ? 'Ambil Hari Ini' : 'Terlambat Diambil' }}</span>
                                 </div>
                                 <p class="text-xs font-bold text-zinc-900 mt-1">{{ $pesanan->pelanggan->name ?? 'Pelanggan' }}</p>
-                                <p class="text-[11px] text-zinc-400">Periode Sewa: {{ $pesanan->tanggal_mulai }} s/d {{ $pesanan->tanggal_selesai }}</p>
+                                <p class="text-[11px] text-zinc-400">Periode Sewa: {{ $pesanan->tanggal_mulai->translatedFormat('d M Y') }} s/d {{ $pesanan->tanggal_selesai->translatedFormat('d M Y') }}</p>
                             </div>
                             <div>
                                 <a href="{{ route('petugas.persiapan') }}" class="px-3 py-1.5 rounded-xl bg-zinc-100 text-zinc-700 hover:bg-zinc-200 text-xs font-bold transition shadow-2xs">
@@ -88,7 +88,7 @@
                         </div>
                     @empty
                         <div class="py-8 text-center text-zinc-400 italic text-xs">
-                            Tidak ada jadwal pengambilan alat untuk hari ini.
+                            Tidak ada booking yang perlu diserahkan.
                         </div>
                     @endforelse
                 </div>
@@ -109,11 +109,11 @@
                         <div class="p-4 flex items-center justify-between gap-4 hover:bg-zinc-50/50 transition">
                             <div>
                                 <div class="flex items-center gap-2">
-                                    <span class="font-mono text-xs font-extrabold text-blue-600">{{ $pesanan->kode_pemesanan }}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60">Kembali Hari Ini</span>
+                                   <span class="font-mono text-xs font-extrabold text-blue-600">{{ $pesanan->kode_pemesanan }}</span>
+                                   <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60">{{ \App\Services\AgendaGudang::hariTerlambat($pesanan) > 0 ? 'Terlambat '.\App\Services\AgendaGudang::hariTerlambat($pesanan).' hari' : 'Kembali Hari Ini' }}</span>
                                 </div>
                                 <p class="text-xs font-bold text-zinc-900 mt-1">{{ $pesanan->pelanggan->name ?? 'Pelanggan' }}</p>
-                                <p class="text-[11px] text-zinc-400">Periode Sewa: {{ $pesanan->tanggal_mulai }} s/d {{ $pesanan->tanggal_selesai }}</p>
+                                <p class="text-[11px] text-zinc-400">Periode Sewa: {{ $pesanan->tanggal_mulai->translatedFormat('d M Y') }} s/d {{ $pesanan->tanggal_selesai->translatedFormat('d M Y') }}</p>
                             </div>
                             <div>
                                 <a href="{{ route('petugas.pengembalian') }}" class="px-3 py-1.5 rounded-xl bg-zinc-100 text-zinc-700 hover:bg-zinc-200 text-xs font-bold transition shadow-2xs">
@@ -123,7 +123,7 @@
                         </div>
                     @empty
                         <div class="py-8 text-center text-zinc-400 italic text-xs">
-                            Tidak ada jadwal pengembalian alat untuk hari ini.
+                            Tidak ada booking yang perlu dikembalikan.
                         </div>
                     @endforelse
                 </div>
