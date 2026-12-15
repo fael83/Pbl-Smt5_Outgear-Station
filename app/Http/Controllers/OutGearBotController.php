@@ -46,38 +46,29 @@ class OutGearBotController extends Controller
         $urlPanduan = "{$baseUrl}/panduan-sewa";
         $urlBooking = "{$baseUrl}/booking-saya";
 
-        // 1. MENU UTAMA / SAPAAN
-        if (in_array($message, ['menu', 'halo', 'hi', 'hai', 'p', 'start', 'mulai', 'info', '0'])) {
-            return "🏔️ *HALO! SELAMAT DATANG DI OUTGEAR STATION* ⛺\n"
-                 . "Asisten otomatis 24/7 siap membantu persiapan petualanganmu!\n\n"
-                 . "Ketik *angka* atau *kata kunci* berikut:\n"
-                 . "1️⃣ *KATALOG* — Lihat daftar alat & cek stok real-time\n"
-                 . "2️⃣ *PANDUAN* — Syarat, ketentuan & cara sewa\n"
-                 . "3️⃣ *STOK* — Ringkasan stok alat tersedia saat ini\n"
-                 . "4️⃣ *STATUS [KODE]* — Cek status pesananmu\n"
-                 . "5️⃣ *LOKASI* — Alamat Basecamp & jam operasional\n\n"
-                 . "🌐 *Website Resmi:* {$baseUrl}";
+        // 1. Keyword statis (tanpa query database sama sekali -> instan < 1 detik)
+        if (in_array($message, ['menu', 'halo', 'hai', 'hi', 'p', 'help', 'bantuan'])) {
+            return "Halo Sobat Petualang! 🏔️ Selamat datang di *OutGear Station*.\n\n"
+                 . "Ketik kata kunci berikut untuk informasi cepat:\n"
+                 . "• *katalog* — Lihat daftar & harga sewa alat\n"
+                 . "• *panduan* — Syarat & cara penyewaan alat\n"
+                 . "• *lokasi* — Alamat & jam operasional basecamp\n"
+                 . "• *ORD-XXXX* — Cek status booking Anda";
         }
 
-        // 2. KATALOG PERALATAN
-        if (in_array($message, ['1', 'katalog', 'alat', 'sewa', 'harga', 'daftar alat'])) {
-            return "🎒 *KATALOG PERALATAN OUTGEAR STATION*\n\n"
-                 . "Cek daftar lengkap tenda, carrier, sepatu hiking, cooking set, dan perlengkapan camping beserta *stok real-time* sesuai tanggal trip-mu langsung di web:\n\n"
-                 . "🔗 *Buka Katalog:*\n{$urlKatalog}\n\n"
-                 . "💡 _Tips: Pilih alat yang diinginkan, klik Sewa, lalu atur tanggal mulai & selesai di Keranjang Belanja._\n\n"
-                 . "Ketik *MENU* untuk kembali ke daftar utama.";
+        if (str_contains($message, 'katalog') || str_contains($message, 'alat') || str_contains($message, 'harga')) {
+            return "🎒 *Katalog Peralatan OutGear Station*\n\n"
+                 . "Cek ketersediaan stok & tarif sewa harian langsung melalui web resmi kami:\n"
+                 . "{$baseUrl}/katalog\n\n"
+                 . "Ketik *panduan* untuk melihat syarat penyewaan.";
         }
 
-        // 3. PANDUAN & CARA SEWA
-        if (in_array($message, ['2', 'panduan', 'cara sewa', 'aturan', 'syarat', 'ketentuan'])) {
-            return "📖 *PANDUAN & SYARAT SEWA OUTGEAR STATION*\n\n"
-                 . "*Alur Penyewaan Singkat:*\n"
-                 . "1. Buka katalog & pilih alat di {$urlKatalog}\n"
-                 . "2. Tentukan tanggal sewa & jumlah unit di Keranjang\n"
-                 . "3. Lakukan Checkout & selesaikan pembayaran via Midtrans\n"
-                 . "4. Ambil peralatan di Basecamp sesuai jadwal\n\n"
-                 . "🔗 *Baca Panduan Lengkap & Ketentuan:*\n{$urlPanduan}\n\n"
-                 . "Ketik *MENU* untuk kembali ke daftar utama.";
+        if (str_contains($message, 'panduan') || str_contains($message, 'syarat') || str_contains($message, 'cara')) {
+            return "📋 *Panduan Sewa OutGear Station*\n\n"
+                 . "1. Pilih alat & tanggal sewa di {$baseUrl}/katalog\n"
+                 . "2. Lakukan pembayaran via Midtrans / tunai di basecamp\n"
+                 . "3. Bawa kartu identitas asli (KTP/KTM) saat pengambilan alat\n\n"
+                 . "Detail lengkap: {$baseUrl}/panduan-sewa";
         }
 
         // 4. CEK STOK RINGKAS DARI DATABASE
