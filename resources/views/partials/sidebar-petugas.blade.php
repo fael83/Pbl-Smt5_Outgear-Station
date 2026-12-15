@@ -17,9 +17,10 @@
     <!-- Logo & Brand -->
 <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
     <div class="flex items-center gap-3">
-        <img 
-            src="{{ Branding::logo() }}" 
-            alt="Logo OutGear Station" 
+        <img
+            src="{{ \App\Support\Branding::logo() }}"
+            onerror="this.onerror=null;this.src='{{ asset('images/logo.png') }}'"
+            alt="Logo OutGear Station"
             class="w-14 h-14 object-contain shrink-0 scale-125">
         <div>
             <h1 class="font-extrabold text-sm tracking-wide text-white leading-tight">OutGear Station</h1>
