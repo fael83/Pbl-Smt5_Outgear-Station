@@ -1,58 +1,137 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# OutGear Station
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Sistem Informasi Manajemen Penyewaan dan Inventaris Peralatan Outdoor untuk Pendakian**
 
-## About Laravel
+OutGear Station merupakan aplikasi berbasis web yang dikembangkan untuk membantu proses pengelolaan penyewaan dan inventaris peralatan outdoor. Aplikasi ini menyediakan fasilitas bagi pelanggan untuk melihat katalog peralatan, melakukan pemesanan, dan melakukan pembayaran. Selain itu, sistem menyediakan fitur pengelolaan operasional bagi Admin, Owner, dan Petugas Gudang.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur Utama
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- **Katalog Peralatan:** Menampilkan daftar peralatan outdoor beserta informasi dan kategorinya.
+- **Pemesanan:** Mendukung proses pemesanan peralatan oleh pelanggan.
+- **Keranjang dan Checkout:** Mengelola barang yang akan disewa sebelum pemesanan dilakukan.
+- **Pembayaran:** Integrasi Midtrans Snap Sandbox untuk simulasi pembayaran.
+- **Manajemen Pengguna:** Pengelolaan data pelanggan dan pengguna berdasarkan hak akses.
+- **Manajemen Inventaris:** Pengelolaan data peralatan, kategori, dan ketersediaan barang.
+- **Manajemen Penyewaan:** Pengelolaan transaksi dan status pemesanan.
+- **Laporan:** Menyediakan informasi transaksi dan aktivitas penyewaan.
+- **Chatbot WhatsApp:** Integrasi OutGearBot untuk membantu memberikan informasi kepada pengguna.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Hak Akses Pengguna
 
-## Learning Laravel
+| Pengguna | Fungsi |
+|---|---|
+| Customer | Melihat katalog, melakukan pemesanan, dan mengelola pembayaran. |
+| Admin | Mengelola data pengguna, peralatan, kategori, pemesanan, dan pembayaran. |
+| Owner | Mengakses informasi pengelolaan dan laporan penyewaan. |
+| Petugas Gudang | Mengelola proses operasional inventaris dan penyewaan peralatan. |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Teknologi yang Digunakan
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+| Teknologi | Kegunaan |
+|---|---|
+| Laravel | Framework pengembangan aplikasi backend. |
+| PHP | Bahasa pemrograman sisi server. |
+| Blade | Template tampilan aplikasi. |
+| Tailwind CSS | Pengaturan tampilan antarmuka. |
+| Alpine.js | Interaksi pada antarmuka aplikasi. |
+| PostgreSQL | Sistem manajemen basis data. |
+| Supabase | Layanan basis data dan penyimpanan. |
+| Midtrans | Integrasi pembayaran melalui Snap Sandbox. |
+| Fonnte | Integrasi layanan WhatsApp untuk chatbot. |
+| Apache | Web server untuk menjalankan aplikasi. |
+| Cloudflare Tunnel | Menghubungkan server lokal dengan domain publik. |
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+## Persyaratan Sistem
 
-## Agentic Development
+Sebelum menjalankan aplikasi secara lokal, pastikan perangkat telah memiliki:
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+- PHP beserta ekstensi yang dibutuhkan Laravel.
+- Composer.
+- Node.js dan NPM.
+- PostgreSQL atau akses ke database Supabase.
+- Git.
 
-```bash
-composer require laravel/boost --dev
+## Cara Menjalankan Aplikasi
 
-php artisan boost:install
-```
+1. Clone repository:
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+   ```bash
+   git clone https://github.com/fael83/Pbl-Smt5_Outgear-Station.git
+   ```
 
-## Contributing
+2. Masuk ke direktori proyek:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+   ```bash
+   cd Pbl-Smt5_Outgear-Station
+   ```
 
-## Code of Conduct
+3. Instal dependensi PHP:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+   ```bash
+   composer install
+   ```
 
-## Security Vulnerabilities
+4. Salin file konfigurasi lingkungan:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+   ```bash
+   cp .env.example .env
+   ```
 
-## License
+   Pada Windows, file `.env.example` dapat disalin secara manual menjadi `.env`.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+5. Buat application key:
+
+   ```bash
+   php artisan key:generate
+   ```
+
+6. Atur konfigurasi `.env`, terutama koneksi database, layanan pembayaran, dan layanan pendukung lainnya.
+
+7. Instal dependensi frontend:
+
+   ```bash
+   npm install
+   ```
+
+8. Build aset frontend:
+
+   ```bash
+   npm run build
+   ```
+
+9. Jalankan aplikasi:
+
+   ```bash
+   php artisan serve
+   ```
+
+   Aplikasi dapat diakses melalui alamat lokal yang ditampilkan oleh Laravel.
+
+**Catatan:** Pastikan konfigurasi `.env` telah diisi sesuai lingkungan masing-masing.
+
+## Konfigurasi Layanan Eksternal
+
+Aplikasi menggunakan beberapa layanan eksternal yang memerlukan konfigurasi tersendiri:
+
+- **Supabase:** Untuk koneksi PostgreSQL dan penyimpanan file.
+- **Midtrans:** Menggunakan lingkungan Sandbox untuk simulasi transaksi pembayaran.
+- **Fonnte:** Untuk integrasi chatbot WhatsApp.
+
+Konfigurasi kredensial layanan tersebut dilakukan melalui file `.env` dan tidak disertakan dalam repository.
+
+## Deployment
+
+Aplikasi dikembangkan menggunakan Laravel dan dipublikasikan melalui komputer kampus berbasis Windows dengan Apache dan PHP CGI/FastCGI. Cloudflare Tunnel digunakan untuk menghubungkan server lokal dengan domain publik.
+
+## Status Proyek
+
+Proyek ini dikembangkan sebagai bagian dari kegiatan perkuliahan dan telah mencapai tahap Milestone 3. Pengembangan mencakup implementasi fitur, integrasi layanan, deployment, serta pengujian dan perbaikan sistem.
+
+## Tim Pengembang
+
+**Kelompok 2 – Sistem Informasi Bisnis**
+
+- Ahmad Rafi Hamdi
+- Ailsa Sahda Garizah
+- Meriam Oktavia Martadinata
+- Moh. Rafael Abrari
